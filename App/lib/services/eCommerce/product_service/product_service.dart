@@ -1,0 +1,59 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fishmongers/config/app_constants.dart';
+import 'package:fishmongers/models/eCommerce/common/product_filter_model.dart';
+import 'package:fishmongers/services/base/eCommerce/product_service_base.dart';
+import 'package:fishmongers/utils/api_client.dart';
+
+class ProductService implements ProductProviderBase {
+  final Ref ref;
+  ProductService(this.ref);
+  @override
+  Future<Response> getCategoryWiseProducts(
+      {required ProductFilterModel productFilterModel}) async {
+    final response = await ref.read(apiClientProvider).get(
+          AppConstants.getVariants,
+          query: productFilterModel.toMap(),
+        );
+    return response;
+  }
+
+  @override
+  Future<Response> getProductDetails({
+    required int productId,
+    double? latitude,
+    double? longitude,
+  }) async {
+    final Map<String, dynamic> queryParams = {"product_id": productId};
+    
+    // Add location if provided
+    if (latitude != null && longitude != null) {
+      queryParams['latitude'] = latitude.toString();
+      queryParams['longitude'] = longitude.toString();
+    }
+    
+    final response = await ref.read(apiClientProvider).get(
+      AppConstants.getProductDetails,
+      query: queryParams,
+    );
+    return response;
+  }
+
+  @override
+  Future<Response> favoriteProductAddRemove({required int productId}) async {
+    final response = await ref.read(apiClientProvider).post(
+      AppConstants.productFavoriteAddRemoveUrl,
+      data: {'variant_id': productId},
+    );
+    return response;
+  }
+
+  @override
+  Future<Response> getFavoriteProducts() async {
+    final response =
+        await ref.read(apiClientProvider).get(AppConstants.getFavoriteProducts);
+    return response;
+  }
+}
+
+final productServiceProvider = Provider((ref) => ProductService(ref));

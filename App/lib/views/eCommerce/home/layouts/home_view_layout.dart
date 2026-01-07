@@ -1,0 +1,1563 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:gap/gap.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:fishmongers/components/ecommerce/app_logo.dart';
+import 'package:fishmongers/components/ecommerce/loading_wrapper_widget.dart';
+import 'package:fishmongers/components/ecommerce/guest_location_permission_dialog.dart';
+import 'package:fishmongers/config/app_color.dart';
+import 'package:fishmongers/config/app_constants.dart';
+import 'package:fishmongers/config/app_text_style.dart';
+import 'package:fishmongers/config/theme.dart';
+import 'package:fishmongers/controllers/eCommerce/address/address_controller.dart';
+import 'package:fishmongers/controllers/eCommerce/category/category_controller.dart';
+import 'package:fishmongers/controllers/eCommerce/flash_sales/flash_sales_controller.dart';
+import 'package:fishmongers/controllers/misc/misc_controller.dart';
+import 'package:fishmongers/gen/assets.gen.dart';
+import 'package:fishmongers/generated/l10n.dart';
+import 'package:fishmongers/models/eCommerce/address/add_address.dart';
+import 'package:fishmongers/models/eCommerce/category/category.dart' as cat;
+import 'package:fishmongers/models/eCommerce/order/order_model.dart';
+import 'package:fishmongers/models/eCommerce/product/product_variant.dart';
+import 'package:fishmongers/routes.dart';
+import 'package:fishmongers/services/common/hive_service_provider.dart';
+import 'package:fishmongers/utils/context_less_navigation.dart';
+import 'package:fishmongers/utils/global_function.dart';
+import 'package:fishmongers/utils/is_dark_mode.dart';
+import 'package:fishmongers/views/eCommerce/categories/components/sub_categories_bottom_sheet.dart';
+import 'package:fishmongers/views/eCommerce/checkout/components/address_modal_bottom_sheet.dart';
+import 'package:fishmongers/views/eCommerce/home/components/category_card.dart';
+import 'package:fishmongers/views/eCommerce/home/components/home_shimmer_loader.dart';
+import 'package:fishmongers/views/eCommerce/home/components/popular_product_card.dart';
+import 'package:fishmongers/views/eCommerce/home/components/special_category_section.dart';
+import 'package:fishmongers/views/eCommerce/home/components/story_section.dart';
+import 'package:fishmongers/views/eCommerce/home/components/view_more.dart';
+import 'package:slide_countdown/slide_countdown.dart';
+
+import '../../../../controllers/eCommerce/dashboard/dashboard_controller.dart';
+import '../../../../controllers/eCommerce/shop/shop_controller.dart';
+import '../../../../models/eCommerce/flash_sales_list_model/running_flash_sale.dart';
+import '../components/banner_widget.dart';
+import '../components/blogs_section.dart';
+import '../components/cities_we_serve_section.dart';
+import '../components/ads_carousel_widget.dart';
+import '../components/flash_sales_section.dart';
+
+class EcommerceHomeViewLayout extends ConsumerStatefulWidget {
+  const EcommerceHomeViewLayout({super.key});
+
+  @override
+  ConsumerState<EcommerceHomeViewLayout> createState() =>
+      _EcommerceHomeViewLayoutState();
+}
+
+class _EcommerceHomeViewLayoutState
+    extends ConsumerState<EcommerceHomeViewLayout> {
+  final TextEditingController productSearchController = TextEditingController();
+  PageController pageController = PageController();
+  final ScrollController scrollController = ScrollController();
+  final ScrollController categoryScrollController = ScrollController();
+  bool isLocationHeaderHovered = false;
+  Timer? _autoRefreshTimer;
+
+  final List<cat.SubCategory> subCategories = [];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      ref.refresh(currentPageController.notifier).state;
+      
+      // Initialize selected location address for logged-in users
+      if (ref.read(hiveServiceProvider).userIsLoggedIn()) {
+        // First check if there's a previously selected location address in Hive
+        final savedLocationAddress = await ref.read(hiveServiceProvider).getSelectedLocationAddress();
+        
+        // If saved location is temporary (no addressId), keep the current location but fetch addresses in background
+        if (savedLocationAddress != null && savedLocationAddress.addressId == null) {
+          debugPrint('ℹ️ Temporary address detected (current location). Maintaining current location.');
+          // Keep the current location (temporary address with lat/lng)
+          if (mounted) {
+            ref.read(selectedLocationAddress.notifier).state = savedLocationAddress;
+            debugPrint('✅ Kept current location: lat=${savedLocationAddress.latitude}, lng=${savedLocationAddress.longitude}');
+            
+            // Fetch user's addresses in background for later use (don't auto-switch)
+            try {
+              await ref.read(addressControllerProvider.notifier).getAddress();
+              debugPrint('✅ Loaded user addresses in background');
+              
+              // If user has no saved addresses, auto-create one from current location
+              if (mounted) {
+                final addressList = ref.read(addressControllerProvider.notifier).addressList;
+                if (addressList.isEmpty) {
+                  debugPrint('ℹ️ No saved addresses found. Auto-creating address from current location...');
+                  
+                  // Get logged-in user info
+                  final userInfo = await ref.read(hiveServiceProvider).getUserInfo();
+                  if (userInfo != null) {
+                    // Create address from current location with user's name and phone
+                    final newAddress = AddAddress(
+                      name: userInfo.name ?? 'User',
+                      phone: userInfo.phone ?? '',
+                      area: savedLocationAddress.area ?? 'Current Location',
+                      flatNo: '',
+                      postCode: '',
+                      addressLine: savedLocationAddress.addressLine ?? 'Current Location',
+                      addressLine2: '',
+                      addressType: 'home',
+                      latitude: savedLocationAddress.latitude,
+                      longitude: savedLocationAddress.longitude,
+                      isDefault: true,
+                    );
+                    
+                    // Save the address via API
+                    final response = await ref.read(addressControllerProvider.notifier).addAddress(addAddress: newAddress);
+                    
+                    if (response.isSuccess && mounted) {
+                      debugPrint('✅ Auto-created address from current location');
+                      // Reload addresses to get the newly created address with its ID
+                      await ref.read(addressControllerProvider.notifier).getAddress();
+                      
+                      // Set the newly created address as selected
+                      final updatedAddressList = ref.read(addressControllerProvider.notifier).addressList;
+                      if (updatedAddressList.isNotEmpty && mounted) {
+                        final createdAddress = updatedAddressList.first;
+                        ref.read(selectedLocationAddress.notifier).state = createdAddress;
+                        await ref.read(hiveServiceProvider).saveSelectedLocationAddress(address: createdAddress);
+                        if (createdAddress.addressId != null) {
+                          await ref.read(hiveServiceProvider).setLastSelectedAddressId(createdAddress.addressId);
+                        }
+                        debugPrint('✅ Selected auto-created address: ${createdAddress.addressLine}');
+                      }
+                    } else {
+                      debugPrint('⚠️ Failed to auto-create address: ${response.message}');
+                    }
+                  }
+                }
+              }
+            } catch (e) {
+              debugPrint('⚠️ Failed to fetch addresses: $e');
+            }
+          }
+        } else if (savedLocationAddress != null) {
+          // Normal saved location with addressId
+          if (mounted) {
+            ref.read(selectedLocationAddress.notifier).state = savedLocationAddress;
+            debugPrint('✅ Loaded saved location address: ${savedLocationAddress.addressLine}');
+          }
+        } else if (mounted && ref.read(selectedLocationAddress) == null) {
+          // If no saved location, try to use default address
+          final defaultAddress = await ref.read(hiveServiceProvider).getDefaultAddress();
+          if (!mounted) return; // Check if widget is still mounted after async operation
+          
+          if (defaultAddress != null) {
+            ref.read(selectedLocationAddress.notifier).state = defaultAddress;
+            
+            if (!mounted) return; // Check before next async operation
+            await ref.read(hiveServiceProvider).saveSelectedLocationAddress(address: defaultAddress);
+            
+            if (!mounted) return; // Check before accessing ref again
+            // Store the address ID for cart synchronization
+            if (defaultAddress.addressId != null) {
+              await ref.read(hiveServiceProvider).setLastSelectedAddressId(defaultAddress.addressId);
+            }
+            debugPrint('✅ Using default address: ${defaultAddress.addressLine}');
+          }
+        }
+      }
+      
+      // Clear and refresh all data
+      if (!mounted) return; // Check before ref usage
+      ref.read(shopControllerProvider.notifier).clearShops();
+      ref.invalidate(dashboardControllerProvider);
+      ref.invalidate(flashSalesListControllerProvider);
+      
+      // Fetch fresh data
+      ref.read(flashSalesListControllerProvider.notifier).getFlashSalesList();
+      ref.read(shopControllerProvider.notifier).getShops(
+            page: 1,
+            perPage: 10,
+            isPagination: false,
+          );
+      
+      // Show location dialog for guest users or authenticated users without location
+      _checkAndShowLocationDialog();
+    });
+    pageController.addListener(_pageListener);
+    
+    // Setup auto-refresh every 5 minutes (uses cached data, very fast)
+    _autoRefreshTimer = Timer.periodic(const Duration(minutes: 5), (_) {
+      if (mounted) {
+        _refreshDashboard(silentRefresh: true);
+      }
+    });
+  }
+
+  Future<void> _checkAndShowLocationDialog() async {
+    final box = Hive.box(AppConstants.userBox);
+    final isLoggedIn = ref.read(hiveServiceProvider).userIsLoggedIn();
+    final hasSelectedLocation = ref.read(selectedLocationAddress) != null;
+    
+    // Check if user is not logged in (guest user)
+    if (!isLoggedIn) {
+      final hasBeenPrompted = box.get('guest_location_prompted', defaultValue: false);
+      
+      // Only show dialog if user hasn't been prompted before
+      if (!hasBeenPrompted && mounted) {
+        await Future.delayed(Duration(milliseconds: 500));
+        if (mounted) {
+          showDialog(
+            context: context,
+            barrierDismissible: false,
+            builder: (context) => GuestLocationPermissionDialog(
+              onLocationSelected: (address, lat, lng) async {
+              // Save guest location to Hive for compatibility
+              box.put('guest_location', {
+                'address': address,
+                'latitude': lat.toString(),
+                'longitude': lng.toString(),
+              });
+              
+              // Save as selected location address for product filtering
+              final guestAddress = AddAddress(
+                addressId: 0,
+                name: 'Guest Location',
+                phone: '',
+                area: '',
+                flatNo: '',
+                postCode: '',
+                addressLine: address,
+                addressLine2: null,
+                addressType: 'guest',
+                latitude: lat.toString(),
+                longitude: lng.toString(),
+                isDefault: true,
+              );
+              
+              await ref.read(hiveServiceProvider).saveSelectedLocationAddress(
+                address: guestAddress,
+              );
+              
+              // CRITICAL: Update the state provider for immediate use
+              ref.read(selectedLocationAddress.notifier).state = guestAddress;
+              
+              debugPrint('🗺️ Guest location saved for filtering: $address ($lat, $lng)');
+              
+              // Mark as prompted
+              box.put('guest_location_prompted', true);
+              
+              // Clear old shop data
+              ref.read(shopControllerProvider.notifier).clearShops();
+              
+              // Invalidate and refresh all data with new location
+              ref.invalidate(dashboardControllerProvider);
+              ref.invalidate(shopControllerProvider);
+              ref.invalidate(flashSalesListControllerProvider);
+              
+              ref.read(flashSalesListControllerProvider.notifier).getFlashSalesList();
+              ref.read(shopControllerProvider.notifier).getShops(
+                    page: 1,
+                    perPage: 10,
+                    isPagination: false,
+                  );
+              
+              // Wait a moment before forcing UI refresh to avoid race condition
+              await Future.delayed(const Duration(milliseconds: 300));
+              
+              // Force UI refresh
+              if (mounted) setState(() {});
+            },
+              onDismissed: () {
+                // Don't mark as prompted when dismissed - give user another chance next time
+                // box.put('guest_location_prompted', true);
+                debugPrint('🚫 Guest dismissed location dialog - will ask again next time');
+              },
+            ),
+          );
+        }
+      }
+    } 
+    // Check if user is logged in but has no selected location (new user without addresses)
+    else if (isLoggedIn && !hasSelectedLocation) {
+      final hasBeenPrompted = box.get('authenticated_location_prompted', defaultValue: false);
+      
+      // Only show dialog if user hasn't been prompted before
+      if (!hasBeenPrompted && mounted) {
+        await Future.delayed(Duration(milliseconds: 500));
+        if (mounted) {
+          showDialog(
+            context: context,
+            barrierDismissible: false,
+            builder: (context) => GuestLocationPermissionDialog(
+              onLocationSelected: (address, lat, lng) async {
+              // Get user info for name and phone
+              final userInfo = await ref.read(hiveServiceProvider).getUserInfo();
+              
+              // Save as selected location address for product filtering
+              final currentLocationAddress = AddAddress(
+                addressId: 0,
+                name: userInfo?.name ?? 'Current Location',
+                phone: userInfo?.phone ?? '',
+                area: '',
+                flatNo: '',
+                postCode: '',
+                addressLine: address,
+                addressLine2: null,
+                addressType: 'current_location',
+                latitude: lat.toString(),
+                longitude: lng.toString(),
+                isDefault: true,
+              );
+              
+              await ref.read(hiveServiceProvider).saveSelectedLocationAddress(
+                address: currentLocationAddress,
+              );
+              
+              // CRITICAL: Update the state provider for immediate use
+              ref.read(selectedLocationAddress.notifier).state = currentLocationAddress;
+              
+              debugPrint('🗺️ Current location saved for authenticated user: $address ($lat, $lng)');
+              
+              // Mark as prompted
+              box.put('authenticated_location_prompted', true);
+              
+              // Clear old shop data
+              ref.read(shopControllerProvider.notifier).clearShops();
+              
+              // Invalidate and refresh all data with new location
+              ref.invalidate(dashboardControllerProvider);
+              ref.invalidate(shopControllerProvider);
+              ref.invalidate(flashSalesListControllerProvider);
+              
+              ref.read(flashSalesListControllerProvider.notifier).getFlashSalesList();
+              ref.read(shopControllerProvider.notifier).getShops(
+                    page: 1,
+                    perPage: 10,
+                    isPagination: false,
+                  );
+              
+              // Wait a moment before forcing UI refresh to avoid race condition
+              await Future.delayed(const Duration(milliseconds: 300));
+              
+              // Force UI refresh
+              if (mounted) setState(() {});
+            },
+              onDismissed: () {
+                // Don't mark as prompted when dismissed - give user another chance next time
+                // box.put('authenticated_location_prompted', true);
+                debugPrint('🚫 Authenticated user dismissed location dialog - will ask again next time');
+              },
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  /// Refresh dashboard data (uses cached data for fast response)
+  void _refreshDashboard({bool silentRefresh = false}) {
+    if (!mounted) return;
+    
+    // Invalidate providers to trigger refresh (will use cached data from backend)
+    ref.invalidate(dashboardControllerProvider);
+    ref.invalidate(flashSalesListControllerProvider);
+    
+    // Fetch data (backend will return cached results if available)
+    ref.read(flashSalesListControllerProvider.notifier).getFlashSalesList();
+    ref.read(shopControllerProvider.notifier).getShops(
+      page: 1,
+      perPage: 10,
+      isPagination: false,
+    );
+  }
+
+  @override
+  void dispose() {
+    _autoRefreshTimer?.cancel();
+    if (mounted) scrollController.dispose();
+    categoryScrollController.dispose();
+    pageController.dispose();
+    super.dispose();
+  }
+
+  void _pageListener() {
+    int? newPage = pageController.page?.round();
+    if (newPage != ref.read(currentPageController)) {
+      setState(() {
+        ref.read(currentPageController.notifier).state = newPage!;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LoadingWrapperWidget(
+      isLoading: ref.watch(subCategoryControllerProvider),
+      child: Scaffold(
+        appBar: PreferredSize(
+          preferredSize: Size.fromHeight(0),
+          child: AppBar(
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            automaticallyImplyLeading: false,
+          ),
+        ),
+        body: NestedScrollView(
+          controller: scrollController,
+          headerSliverBuilder: (context, value) {
+            return [
+              SliverList(
+                delegate: SliverChildListDelegate(
+                  [
+                    _buildAppBarWidget(context),
+                  ],
+                ),
+              ),
+            ];
+          },
+          body: ref.watch(dashboardControllerProvider).when(
+                data: (dashboardData) {
+                  // Check if shops are available
+                  final shops = ref.watch(shopControllerProvider.notifier).shops;
+                  final isLoading = ref.watch(shopControllerProvider);
+                  
+                  // Show "not delivering" message if no shops found and not loading
+                  // if (shops.isEmpty && !isLoading) {
+                  //   return RefreshIndicator(
+                  //     onRefresh: () async {
+                  //       ref.invalidate(shopControllerProvider);
+                  //       ref.read(shopControllerProvider.notifier).getShops(
+                  //             page: 1,
+                  //             perPage: 10,
+                  //             isPagination: false,
+                  //           );
+                  //     },
+                  //     child: SingleChildScrollView(
+                  //       physics: AlwaysScrollableScrollPhysics(),
+                  //       child: SizedBox(
+                  //         height: MediaQuery.of(context).size.height - 200,
+                  //         child: Center(
+                  //           child: Padding(
+                  //             padding: EdgeInsets.all(32.w),
+                  //             child: Column(
+                  //               mainAxisAlignment: MainAxisAlignment.center,
+                  //               children: [
+                  //                 Icon(
+                  //                   Icons.location_off,
+                  //                   size: 80.sp,
+                  //                   color: colors(context).bodyTextSmallColor?.withValues(alpha: 0.5),
+                  //                 ),
+                  //                 Gap(24.h),
+                  //                 Text(
+                  //                   'We are not delivering to this location currently',
+                  //                   textAlign: TextAlign.center,
+                  //                   style: AppTextStyle(context).title.copyWith(
+                  //                     fontSize: 18.sp,
+                  //                     fontWeight: FontWeight.w600,
+                  //                   ),
+                  //                 ),
+                  //                 Gap(12.h),
+                  //                 Text(
+                  //                   'Please try a different location or check back later',
+                  //                   textAlign: TextAlign.center,
+                  //                   style: AppTextStyle(context).bodyText.copyWith(
+                  //                     color: colors(context).bodyTextSmallColor,
+                  //                   ),
+                  //                 ),
+                  //               ],
+                  //             ),
+                  //           ),
+                  //         ),
+                  //       ),
+                  //     ),
+                  //   );
+                  // }
+                  
+                  return RefreshIndicator(
+                    onRefresh: () async {
+                      // Clear shops and invalidate all data
+                      ref.read(shopControllerProvider.notifier).clearShops();
+                      ref.invalidate(dashboardControllerProvider);
+                      ref.invalidate(shopControllerProvider);
+                      ref.invalidate(flashSalesListControllerProvider);
+                      
+                      await Future.delayed(const Duration(milliseconds: 100));
+                      
+                      // Fetch fresh data
+                      ref.read(flashSalesListControllerProvider.notifier).getFlashSalesList();
+                      ref.read(shopControllerProvider.notifier).getShops(
+                            page: 1,
+                            perPage: 10,
+                            isPagination: false,
+                          );
+                    },
+                    child: AnimationLimiter(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          children: AnimationConfiguration.toStaggeredList(
+                            duration: const Duration(milliseconds: 375),
+                            childAnimationBuilder: (widget) => SlideAnimation(
+                              verticalOffset: 50.h,
+                              child: FadeInAnimation(child: widget),
+                            ),
+                            children: [
+                              // Ads Carousel (if available) - no gap before
+                              if (dashboardData.ads.isNotEmpty)
+                                AdsCarouselWidget(ads: dashboardData.ads),
+                              // Gap after ads or at start if no ads
+                              Gap(dashboardData.ads.isNotEmpty ? 8.h : 16.h),
+                              BannerWidget(dashboardData: dashboardData),
+                              Gap(20.h),
+                              
+                              // Flash Sales Section (if active)
+                              if (dashboardData.runningFlashSale != null && 
+                                  dashboardData.runningFlashSale!.isNotEmpty)
+                                ...dashboardData.runningFlashSale!.map((flashSale) => 
+                                  FlashSalesSection(
+                                    flashSale: flashSale,
+                                  ),
+                                ),
+                              
+                              _buildCategoriesWidget(
+                                  context, dashboardData.categories),
+                              Gap(10.h),
+                              // _buildScrollingContainers(),
+                              _buildPopularProductWidget(
+                                  context, dashboardData.popularProducts),
+                              
+                              // Special Category Sections
+                              if (dashboardData.specialCategories != null &&
+                                  dashboardData.specialCategories!.isNotEmpty)
+                                ...dashboardData.specialCategories!.map((category) =>
+                                    SpecialCategorySection(specialCategory: category),
+                                ),
+                              
+                              // Story Sections
+                              if (dashboardData.storySections != null &&
+                                  dashboardData.storySections!.isNotEmpty)
+                                ...dashboardData.storySections!.map((section) =>
+                                    StorySection(
+                                      title: section.title,
+                                      stories: section.stories,
+                                    ),
+                                ),
+                              
+                              // Cities We Serve Section
+                              Gap(10.h),
+                              const CitiesWeServeSection(),
+                              
+                              // Blogs Section
+                              Gap(10.h),
+                              const BlogsSection(),
+                              
+                              Gap(100.h),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+                error: (error, stackTrace) => Center(
+                  child: Text(error.toString(),
+                      style: AppTextStyle(context).subTitle),
+                ),
+                loading: () => HomeShimmerLoader(),
+              ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBeautyProductWidget({required List<ProductVariant> products}) {
+    return Column(
+      children: [
+        viewMore(
+          context,
+          title: S.of(context).justForYou,
+          onTap: () => context.nav.pushNamed(
+            Routes.getProductsViewRouteName(AppConstants.appServiceName),
+            arguments: [
+              null,
+              'Just For You',
+              'just_for_you',
+              null,
+              null,
+              subCategories
+            ],
+          ),
+        ),
+        GridView.builder(
+            padding:
+                EdgeInsets.only(left: 16.w, right: 16.w, top: 0, bottom: 16.h),
+            physics: const NeverScrollableScrollPhysics(),
+            shrinkWrap: true,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: _calculateCrossAxisCount(context),
+              crossAxisSpacing: 16.w,
+              mainAxisSpacing: 16.w,
+              mainAxisExtent: 264.h,
+            ),
+            itemCount: products.length,
+            itemBuilder: (context, index) => PopularProductCard(
+                  width: double.infinity,
+                  paddingRight: 0,
+                  variant: products[index],
+                  onTap: () => context.nav.pushNamed(
+                    Routes.getProductDetailsRouteName(
+                        AppConstants.appServiceName),
+                    arguments: products[index].id,
+                  ),
+                )
+            // ProductCard(
+            //   product: products[index],
+            //   onTap: () => context.nav.pushNamed(
+            //     Routes.getProductDetailsRouteName(AppConstants.appServiceName),
+            //     arguments: products[index].id,
+            //   ),
+            // ),
+            ),
+
+        _buildViewMoreButton(context, 'Just For You', 'just_for_you')
+        // Positioned(
+        //     left: 20.w,
+        //     child: viewMore(context, title: S.of(context).justForYou, onTap: () => context.nav.pushNamed(
+        //       Routes.getProductsViewRouteName(AppConstants.appServiceName),
+        //       arguments: [null, 'Just For You', 'just_for_you', null, null, subCategories],
+        //     ),),
+        //     // child: Text(S.of(context).justForYou,
+        //     //     style: AppTextStyle(context).subTitle)
+        // ),
+        // Positioned(
+        //   bottom: 20.h,
+        //   left: 20.w,
+        //   right: 20.w,
+        //   child: _buildViewMoreButton(context, 'Just For You', 'just_for_you'),
+        // ),
+      ],
+    );
+  }
+
+  Widget _buildCategoriesWidget(
+      BuildContext context, List<cat.Category> categories) {
+    bool isDark = isDarkMode();
+
+    return SizedBox(
+      height: 140.h,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                S.of(context).categories,
+                style: AppTextStyle(context).subTitle,
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              controller: categoryScrollController,
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
+              itemCount: categories.length,
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemBuilder: (BuildContext context, int index) {
+                final category = categories[index];
+                return SizedBox(
+                  // height: 200,
+                  width: 100,
+                  child: CategoryCard(
+                    maxLines: 1,
+                    category: category,
+                    padding: EdgeInsets.zero,
+                    onTap: () {
+                      if (category.subCategories.isNotEmpty) {
+                        showModalBottomSheet(
+                          context: context,
+                          builder: (context) => SubCategoriesBottomSheet(
+                            category: category,
+                          ),
+                        );
+                      } else {
+                        GlobalFunction.navigatorKey.currentContext!.nav
+                            .pushNamed(
+                          Routes.getProductsViewRouteName(
+                            AppConstants.appServiceName,
+                          ),
+                          arguments: [
+                            category.id,
+                            category.name,
+                            null,
+                            null,
+                            null,
+                            category.subCategories,
+                          ],
+                        );
+                      }
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+          // SingleChildScrollView(
+          //   scrollDirection: Axis.horizontal,
+          //   child: Row(
+          //     children: [
+          //       Gap(10.w),
+          //       ...categories.map(
+          //         (category) => CategoryCard(
+          //           category: category,
+          //           onTap: () {
+          //             if (category.subCategories.isNotEmpty) {
+          //               showModalBottomSheet(
+          //                 context: context,
+          //                 builder: (context) => SubCategoriesBottomSheet(
+          //                   category: category,
+          //                 ),
+          //               );
+          //             } else {
+          //               GlobalFunction.navigatorKey.currentContext!.nav
+          //                   .pushNamed(
+          //                 Routes.getProductsViewRouteName(
+          //                   AppConstants.appServiceName,
+          //                 ),
+          //                 arguments: [
+          //                   category.id,
+          //                   category.name,
+          //                   null,
+          //                   null,
+          //                   null,
+          //                   category.subCategories,
+          //                 ],
+          //               );
+          //             }
+          //           },
+          //         ),
+          //       ),
+          //       Gap(10.w),
+          //     ],
+          //   ),
+          // ),
+          // Gap(10.h),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPopularProductWidget(
+      BuildContext context, List<ProductVariant> products) {
+    return Container(
+      decoration: BoxDecoration(color: GlobalFunction.getContainerColor()),
+      child: Column(
+        children: [
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.h).copyWith(right: 4.w),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: Text(
+                    S.of(context).popularProducts,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyle(context).title.copyWith(
+                      fontSize: 18.sp,
+                      fontWeight: FontWeight.w600,
+                      color: isDarkMode() ? Colors.white : Color(0xFF06161C)
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            height: MediaQuery.of(context).size.height / 2.8,
+            child: ListView.builder(
+              padding: EdgeInsets.only(left: 16.w, top: 4, bottom: 4),
+              scrollDirection: Axis.horizontal,
+              itemCount: products.length,
+              itemBuilder: (context, index) => PopularProductCard(
+                variant: products[index],
+                onTap: () => context.nav.pushNamed(
+                  Routes.getProductDetailsRouteName(
+                      AppConstants.appServiceName),
+                  arguments: products[index].id,
+                ),
+              ),
+            ),
+          ),
+          Gap(20.h),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAppBarWidget(BuildContext context) {
+    return ValueListenableBuilder<Box>(
+      valueListenable: Hive.box(AppConstants.userBox).listenable(),
+      builder: (context, userBox, _) {
+        final isLoggedIn = ref.read(hiveServiceProvider).userIsLoggedIn();
+        final guestLocation = userBox.get('guest_location');
+        
+        return Container(
+          color: colors(context).primaryColor,
+          padding: EdgeInsets.only(left: 2.w, bottom: 8.h, top: 2.h),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.start,
+            children: [
+              // Always show location selector for both logged in users and guests
+              MouseRegion(
+                onEnter: (_) => setState(() => isLocationHeaderHovered = true),
+                onExit: (_) => setState(() => isLocationHeaderHovered = false),
+                cursor: SystemMouseCursors.click,
+                child: InkWell(
+                  onTap: () {
+                    if (isLoggedIn) {
+                      showModalBottomSheet(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.only(
+                            topLeft: Radius.circular(16.r),
+                            topRight: Radius.circular(16.r),
+                          ),
+                        ),
+                        barrierColor:
+                            colors(context).accentColor!.withValues(alpha: 0.8),
+                        context: context,
+                        builder: (_) => const AddressModalBottomSheet(isLocationSelection: true),
+                      ).then((_) {
+                        // Refresh data when address is selected
+                        ref.read(shopControllerProvider.notifier).clearShops();
+                        ref.invalidate(dashboardControllerProvider);
+                        ref.invalidate(shopControllerProvider);
+                        ref.read(shopControllerProvider.notifier).getShops(
+                              page: 1,
+                              perPage: 10,
+                              isPagination: false,
+                            );
+                      });
+                    } else {
+                      // Show address modal for guest users (same as logged-in)
+                      showModalBottomSheet(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.only(
+                            topLeft: Radius.circular(16.r),
+                            topRight: Radius.circular(16.r),
+                          ),
+                        ),
+                        barrierColor:
+                            colors(context).accentColor!.withValues(alpha: 0.8),
+                        context: context,
+                        builder: (_) => const AddressModalBottomSheet(isLocationSelection: true),
+                      ).then((_) {
+                        // Refresh data when address is selected
+                        ref.read(shopControllerProvider.notifier).clearShops();
+                        ref.invalidate(dashboardControllerProvider);
+                        ref.invalidate(shopControllerProvider);
+                        ref.read(shopControllerProvider.notifier).getShops(
+                              page: 1,
+                              perPage: 10,
+                              isPagination: false,
+                            );
+                      });
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(8.r),
+                  splashColor: Colors.white.withValues(alpha: 0.3),
+                  highlightColor: Colors.white.withValues(alpha: 0.2),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 0),
+                      decoration: BoxDecoration(
+                        color: isLocationHeaderHovered 
+                            ? Colors.white.withValues(alpha: 0.15)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                      child: _buildHeaderRow(context, isLoggedIn, guestLocation),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSectionHeader(BuildContext context, String title, String route,
+      {List<dynamic>? arguments}) {
+    return viewMore(context,
+        title: title,
+        onTap: () => context.nav.pushNamed(route, arguments: arguments));
+  }
+
+  Widget _buildViewMoreButton(
+      BuildContext context, String title, String argument) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 16.w),
+      child: OutlinedButton(
+        onPressed: () => context.nav.pushNamed(
+          Routes.getProductsViewRouteName(AppConstants.appServiceName),
+          arguments: [null, title, argument, null, null, subCategories],
+        ),
+        style: OutlinedButton.styleFrom(
+          backgroundColor: colors(context).primaryColor?.withValues(alpha: 0.1),
+          padding: EdgeInsets.symmetric(horizontal: 10.w),
+          side: BorderSide(
+            color: colors(context).primaryColor!,
+            width: 1,
+          ),
+          minimumSize: Size(MediaQuery.of(context).size.width, 45.h),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(30.r)),
+        ),
+        child: Text(S.of(context).viewMore,
+            style: AppTextStyle(context).bodyTextSmall.copyWith(
+                fontSize: 14,
+                color: colors(context).primaryColor,
+                fontWeight: FontWeight.w500)),
+      ),
+    );
+  }
+
+  Decoration _buildContainerDecoration(BuildContext context) {
+    // Color color = Colors.red;
+    return BoxDecoration(
+      color: colors(context).primaryColor,
+      borderRadius: const BorderRadius.only(
+          bottomLeft: Radius.circular(32), bottomRight: Radius.circular(32)),
+      // boxShadow: [
+      //   _customShadow(context, color: color),
+      // ],
+    );
+  }
+
+  // BoxShadow _customShadow(BuildContext context, {required Color color,}) {
+  //   return BoxShadow(
+  //     color: color,
+  //     offset: Offset(0, -3), // Negative Y for upward shadow
+  //     blurRadius: 8,
+  //     spreadRadius: -2, // Negative spread creates inset effect
+  //     blurStyle: BlurStyle.inner,
+  //   );
+  // }
+
+  Widget _buildHeaderRow(BuildContext context, bool isLoggedIn, dynamic guestLocation) {
+    return Padding(
+      padding: EdgeInsets.only(left: 16.w, right: 16.w, top: 2.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildDeliveryWindowBanner(context),
+          Gap(2.h),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _buildLeftRow(context, isLoggedIn, guestLocation),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDeliveryWindowBanner(BuildContext context) {
+    return Consumer(
+      builder: (context, ref, _) {
+        // Get delivery window from first popular product (they all have same window)
+        final dashboard = ref.watch(dashboardControllerProvider).value;
+        final deliveryWindow = dashboard?.popularProducts.firstOrNull?.deliveryWindow;
+        
+        if (deliveryWindow == null) {
+          return const SizedBox.shrink();
+        }
+        
+        // final dayText = deliveryWindow.isTomorrow ? 'Tomorrow' : 'Today';
+        // final fullText = 'Delivery $dayText — ${deliveryWindow.name} (${deliveryWindow.timeRange})';
+        // final fullText = 'Delivery — ${deliveryWindow.name}';
+        final fullText = '${deliveryWindow.name} (${deliveryWindow.timeRange})';
+        
+        return Container(
+          width: double.infinity,
+          padding: EdgeInsets.zero,
+          child: Text(
+            fullText,
+            textAlign: TextAlign.left,
+            maxLines: 1, // Lock to one line
+            overflow: TextOverflow.ellipsis, // Truncate if too long
+            style: AppTextStyle(context).bodyText.copyWith(
+              fontSize: 18.sp,
+              fontWeight: FontWeight.w600,
+              color: Colors.white,
+              letterSpacing: 0.5,
+            ),
+          ).animate(onPlay: (controller) => controller.repeat()) // No reverse
+           .fadeIn(duration: 1200.ms, curve: Curves.easeIn) // Slow fade in
+           .slideX(begin: 0.1, end: 0, duration: 1200.ms, curve: Curves.easeOut) // Slides left (from right)
+           .then(delay: 7000.ms) // Stay visible
+           .fadeOut(duration: 300.ms), // Fade out to reset loop smoothly
+        );
+      },
+    );
+  }
+
+  Widget _buildLeftRow(BuildContext context, bool isLoggedIn, dynamic guestLocation) {
+    return Expanded(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Flexible(
+              child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (isLoggedIn)
+                Consumer(
+                  builder: (context, ref, _) {
+                    final selectedAddress = ref.watch(selectedLocationAddress);
+                    
+                    if (selectedAddress != null) {
+                      // Primary: Area (bold white)
+                      final primaryAddress = selectedAddress.area?.trim() ?? '';
+                      
+                      // Secondary: Address Line, Flat No, Postcode
+                      List<String?> secondaryComponents = [
+                        selectedAddress.addressLine,
+                        selectedAddress.flatNo,
+                        selectedAddress.postCode,
+                      ];
+                      final secondaryAddress = secondaryComponents
+                          .where((element) => element != null && element.isNotEmpty)
+                          .join(', ');
+                      
+                      // Build styled text
+                      if (primaryAddress.isNotEmpty) {
+                        return RichText(
+                          overflow: TextOverflow.ellipsis,
+                          text: TextSpan(
+                            children: [
+                              TextSpan(
+                                text: primaryAddress,
+                                style: AppTextStyle(context).bodyText.copyWith(
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              if (secondaryAddress.isNotEmpty) ...[
+                                TextSpan(
+                                  text: ' - ',
+                                  style: AppTextStyle(context).bodyText.copyWith(
+                                    fontSize: 12.sp,
+                                    fontWeight: FontWeight.w400,
+                                    color: Colors.white.withValues(alpha: 0.85),
+                                  ),
+                                ),
+                                TextSpan(
+                                  text: secondaryAddress,
+                                  style: AppTextStyle(context).bodyText.copyWith(
+                                    fontSize: 12.sp,
+                                    fontWeight: FontWeight.w400,
+                                    color: Colors.white.withValues(alpha: 0.85),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        );
+                      }
+                      
+                      // Fallback if no area
+                      return Text(
+                        secondaryAddress.isNotEmpty ? secondaryAddress : "Select your location",
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyle(context).bodyText.copyWith(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w400,
+                            color: Colors.white),
+                      );
+                    }
+                    
+                    return Text(
+                      "Select your location",
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyle(context).bodyText.copyWith(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w400,
+                          color: Colors.white),
+                    );
+                  },
+                )
+              else
+                // Guest location with same styling
+                Consumer(
+                  builder: (context, ref, _) {
+                    // First check for selected address (from address modal)
+                    final userBox = Hive.box(AppConstants.userBox);
+                    final selectedAddressData = userBox.get('selected_location_address');
+                    
+                    if (selectedAddressData != null) {
+                      // Guest has selected an address from the modal
+                      final primaryAddress = selectedAddressData['area']?.toString().trim() ?? '';
+                      
+                      // Secondary: Address Line, Flat No, Postcode
+                      List<String?> secondaryComponents = [
+                        selectedAddressData['address_line']?.toString(),
+                        selectedAddressData['flat_no']?.toString(),
+                        selectedAddressData['post_code']?.toString(),
+                      ];
+                      final secondaryAddress = secondaryComponents
+                          .where((element) => element != null && element.isNotEmpty)
+                          .join(', ');
+                      
+                      if (primaryAddress.isNotEmpty) {
+                        return RichText(
+                          overflow: TextOverflow.ellipsis,
+                          text: TextSpan(
+                            children: [
+                              TextSpan(
+                                text: primaryAddress,
+                                style: AppTextStyle(context).bodyText.copyWith(
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              if (secondaryAddress.isNotEmpty) ...[
+                                TextSpan(
+                                  text: ' - ',
+                                  style: AppTextStyle(context).bodyText.copyWith(
+                                    fontSize: 12.sp,
+                                    fontWeight: FontWeight.w400,
+                                    color: Colors.white.withValues(alpha: 0.85),
+                                  ),
+                                ),
+                                TextSpan(
+                                  text: secondaryAddress,
+                                  style: AppTextStyle(context).bodyText.copyWith(
+                                    fontSize: 12.sp,
+                                    fontWeight: FontWeight.w400,
+                                    color: Colors.white.withValues(alpha: 0.85),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        );
+                      }
+                      
+                      // Fallback if no area but has address line
+                      if (secondaryAddress.isNotEmpty) {
+                        return Text(
+                          secondaryAddress,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyle(context).bodyText.copyWith(
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w400,
+                              color: Colors.white),
+                        );
+                      }
+                    }
+                    
+                    // Fallback to guest_location (from location permission)
+                    if (guestLocation != null) {
+                      final address = guestLocation['address'] ?? '';
+                      
+                      // Try to parse area from address (simple approach: take last part after comma)
+                      final parts = address.toString().split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+                      
+                      if (parts.length > 1) {
+                        // Last part is likely the main area
+                        final primaryAddress = parts.last;
+                        final secondaryAddress = parts.sublist(0, parts.length - 1).join(', ');
+                        
+                        return RichText(
+                          overflow: TextOverflow.ellipsis,
+                          text: TextSpan(
+                            children: [
+                              TextSpan(
+                                text: primaryAddress,
+                                style: AppTextStyle(context).bodyText.copyWith(
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            if (secondaryAddress.isNotEmpty) ...[
+                              TextSpan(
+                                text: ' - ',
+                                style: AppTextStyle(context).bodyText.copyWith(
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.w400,
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                ),
+                              ),
+                              TextSpan(
+                                text: secondaryAddress,
+                                style: AppTextStyle(context).bodyText.copyWith(
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.w400,
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      );
+                    }
+                    
+                    return Text(
+                      address.isNotEmpty ? address : "Select your location",
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyle(context).bodyText.copyWith(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w400,
+                          color: Colors.white),
+                    );
+                  }
+                  
+                  // No location set at all
+                  return Row(
+                    children: [
+                      Icon(Icons.location_on,  
+                        color: Colors.white,
+                        size: 20.sp,
+                      ),
+                      Gap(6.w),
+                      Text(
+                        "Tap to select your location",
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyle(context).bodyText.copyWith(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.white),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ],
+          )),
+          Gap(8.w),
+          Icon(Icons.expand_more, color: colors(context).light),
+        ],
+      ),
+    );
+  }
+
+  String _defaultAddress(BuildContext context, dynamic data) {
+    if (data == null) return '';
+
+    try {
+      Address address = Address.fromJson(data);
+
+      return GlobalFunction.formatDeliveryAddress(
+          context: context, address: address);
+    } catch (e) {
+      debugPrint("Error parsing address data: $e");
+      return '';
+    }
+  }
+}
+
+int _calculateCrossAxisCount(BuildContext context) {
+  double screenWidth = MediaQuery.of(context).size.width;
+  return screenWidth > 600 ? 3 : 2;
+}
+
+class FlashInComingSales extends ConsumerWidget {
+  const FlashInComingSales({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notifier = ref.watch(flashSalesListControllerProvider.notifier);
+    
+    // Only show if there are flash sales
+    final hasFlashSales = notifier.inComingFlashSales.isNotEmpty || 
+                          notifier.runningFlashSales.isNotEmpty;
+    
+    if (!hasFlashSales) {
+      return SizedBox.shrink();
+    }
+    
+    return Container(
+      color: isDarkMode() ? Colors.black : Colors.white,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          notifier.inComingFlashSales.isNotEmpty
+              ? ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: EdgeInsets.zero,
+                  itemCount: notifier.inComingFlashSales.length,
+                  itemBuilder: (context, index) {
+                    final sale = notifier.inComingFlashSales[index];
+                    return DealOfTheDayWidget(
+                      runningSaleData: sale,
+                      showViewMore: true,
+                    );
+                  })
+              : SizedBox.shrink(),
+          notifier.runningFlashSales.isNotEmpty
+              ? ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: EdgeInsets.zero,
+                  itemCount: notifier.runningFlashSales.length,
+                  itemBuilder: (context, index) {
+                    final sale = notifier.runningFlashSales[index];
+                    return DealOfTheDayWidget(
+                      runningSaleData: sale,
+                      showViewMore: true,
+                    );
+                  })
+              : SizedBox.shrink(),
+        ],
+      ),
+    );
+  }
+}
+
+class DealOfTheDayWidget extends ConsumerWidget {
+  final bool showViewMore;
+  final RunningFlashSale runningSaleData;
+  // final String title;
+  const DealOfTheDayWidget({
+    super.key,
+    this.showViewMore = true,
+    required this.runningSaleData,
+    // required this.title
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    DateTime? endDate;
+    if (runningSaleData.endDate != null) {
+      endDate = DateTime.parse(runningSaleData.endDate ?? "");
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8.0),
+      child: Stack(
+        alignment: Alignment.bottomCenter,
+        children: [
+          Container(
+            margin: EdgeInsets.only(left: 16.w, right: 16.w, bottom: 15.h),
+            height: 56.h,
+            width: double.infinity,
+            padding: EdgeInsets.all(16.r),
+            decoration: BoxDecoration(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(39.r),
+                image: DecorationImage(
+                    image: Assets.png.flashDealBg.provider(),
+                    fit: BoxFit.fill)),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          runningSaleData.name ?? '',
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
+                          style: AppTextStyle(context).subTitle.copyWith(
+                              fontSize: 16.sp,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFFFFC107)),
+                        ),
+                      ),
+                      Gap(4.w),
+                      SvgPicture.asset(
+                        "assets/svg/fire.svg",
+                        height: 24.h,
+                        width: 24.w,
+                      ),
+                    ],
+                  ),
+                ),
+                Gap(10.w),
+                if (showViewMore)
+                  _buildViewMoreButton(
+                    context,
+                    ref,
+                    runningSaleData.id,
+                    runningSaleData.name ?? "",
+                  ),
+              ],
+            ),
+          ),
+          if (endDate != null)
+            SlideCountdownSeparated(
+              separatorStyle: AppTextStyle(context)
+                  .bodyText
+                  .copyWith(color: Colors.transparent),
+              style: AppTextStyle(context).title.copyWith(
+                  color: FoodAppColor.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14.sp),
+              decoration: BoxDecoration(
+                  border: Border.all(color: Colors.white, width: 1.w),
+                  color: EcommerceAppColor.black,
+                  shape: BoxShape.circle),
+              duration: endDate.isAfter(DateTime.now())
+                  ? endDate.difference(DateTime.now())
+                  : Duration.zero,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildViewMoreButton(
+      BuildContext context, WidgetRef ref, id, String title) {
+    return InkWell(
+      onTap: () {
+        ref
+            .read(flashSaleDetailsControllerProvider.notifier)
+            .getFlashSalesDetails(id: id);
+        context.nav.pushNamed(Routes.flashSaleDetails, arguments: title);
+      },
+      child: Text(
+        S.of(context).viewMore,
+        textAlign: TextAlign.end,
+        style: AppTextStyle(context)
+            .bodyTextSmall
+            .copyWith(color: colors(context).light),
+      ),
+    );
+  }
+}
+
+// Widget _buildScrollingContainers() {
+//   return SingleChildScrollView(
+//     scrollDirection: Axis.horizontal,
+//     physics: const NeverScrollableScrollPhysics(),
+//     child: Row(
+//       children: List.generate(
+//         60,
+//         (index) => Container(
+//           margin: const EdgeInsets.symmetric(horizontal: 2),
+//           height: 2.h,
+//           width: 5.w,
+//           color: EcommerceAppColor.lightGray.withValues(alpha: 0.5),
+//         ),
+//       ),
+//     ),
+//   );
+// }
+
+class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
+  _SliverAppBarDelegate({
+    required this.child,
+  });
+
+  final Widget child;
+
+  @override
+  Widget build(
+      BuildContext context, double shrinkOffset, bool overlapsContent) {
+    return SizedBox.expand(child: child);
+  }
+
+  @override
+  double get maxExtent => 60.h;
+
+  @override
+  double get minExtent => 60.h;
+
+  @override
+  bool shouldRebuild(covariant SliverPersistentHeaderDelegate oldDelegate) {
+    return false;
+  }
+}
+
+// Scrolling text widget for delivery window banner
+class _ScrollingText extends StatefulWidget {
+  final String text;
+
+  const _ScrollingText({required this.text});
+
+  @override
+  State<_ScrollingText> createState() => _ScrollingTextState();
+}
+
+class _ScrollingTextState extends State<_ScrollingText> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<Offset> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(seconds: 8), // 8 seconds for full cycle
+      vsync: this,
+    )..repeat(reverse: true); // Auto-reverse for back-and-forth motion
+
+    _animation = Tween<Offset>(
+      begin: Offset(-0.2, 0), // Start slightly left
+      end: Offset(0.2, 0),    // End slightly right
+    ).animate(CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeInOut,
+    ));
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SlideTransition(
+      position: _animation,
+      child: Text(
+        widget.text,
+        textAlign: TextAlign.center,
+        style: AppTextStyle(context).bodyText.copyWith(
+          fontSize: 15.sp, // Bigger text
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
+}
+
+// Sticky header delegate for delivery window banner
+class _DeliveryWindowHeaderDelegate extends SliverPersistentHeaderDelegate {
+  final Widget child;
+
+  _DeliveryWindowHeaderDelegate({required this.child});
+
+  @override
+  double get minExtent => 50.h; // Minimum height when scrolled
+
+  @override
+  double get maxExtent => 50.h; // Maximum height
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    return child;
+  }
+
+  @override
+  bool shouldRebuild(_DeliveryWindowHeaderDelegate oldDelegate) {
+    return true; // Rebuild when data changes
+  }
+}
