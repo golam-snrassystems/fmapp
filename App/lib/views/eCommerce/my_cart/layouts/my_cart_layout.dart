@@ -187,14 +187,14 @@ class _EcommerceMyCartLayoutState extends ConsumerState<EcommerceMyCartLayout> {
           height: 50.h,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(50.r),
-            border: Border.all(color: EcommerceAppColor.primary),
+            border: Border.all(color: EcommerceAppColor.blue),
           ),
           child: Center(
             child: Text(
               S.of(context).continueShopping,
               style: AppTextStyle(context)
                   .buttonText
-                  .copyWith(color: EcommerceAppColor.primary),
+                  .copyWith(color: EcommerceAppColor.blue),
             ),
           ),
         ),

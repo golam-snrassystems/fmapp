@@ -5,6 +5,7 @@ import 'package:fishmongers/models/eCommerce/ad/featured_ad.dart';
 import 'package:fishmongers/models/eCommerce/flash_sales_list_model/running_flash_sale.dart';
 import 'package:fishmongers/models/eCommerce/dashboard/special_category.dart';
 import 'package:fishmongers/models/eCommerce/dashboard/story_section.dart';
+import 'package:intl/intl.dart';
 
 import '../category/category.dart' as cat;
 
@@ -17,6 +18,7 @@ class Dashboard {
   final List<SpecialCategory>? specialCategories;
   final List<StorySection>? storySections;
   final int? minDeliveryMinutes;
+  final DeliveryWindow? deliveryWindow;
   Dashboard({
     required this.banners,
     required this.categories,
@@ -26,6 +28,7 @@ class Dashboard {
     this.specialCategories,
     this.storySections,
     this.minDeliveryMinutes,
+    this.deliveryWindow,
   });
 
   Dashboard copyWith({
@@ -37,6 +40,7 @@ class Dashboard {
     List<SpecialCategory>? specialCategories,
     List<StorySection>? storySections,
     int? minDeliveryMinutes,
+    DeliveryWindow? deliveryWindow,
   }) {
     return Dashboard(
       banners: banners ?? this.banners,
@@ -47,6 +51,7 @@ class Dashboard {
       specialCategories: specialCategories ?? this.specialCategories,
       storySections: storySections ?? this.storySections,
       minDeliveryMinutes: minDeliveryMinutes ?? this.minDeliveryMinutes,
+      deliveryWindow: deliveryWindow ?? this.deliveryWindow,
     );
   }
 
@@ -60,6 +65,7 @@ class Dashboard {
       if (specialCategories != null) 'special_categories': specialCategories!.map((x) => x.toMap()).toList(),
       if (storySections != null) 'story_sections': storySections!.map((x) => x.toMap()).toList(),
       if (minDeliveryMinutes != null) 'min_delivery_minutes': minDeliveryMinutes,
+      if (deliveryWindow != null) 'delivery_window': deliveryWindow!.toMap(),
     };
   }
 
@@ -109,6 +115,7 @@ class Dashboard {
             )
           : null,
       minDeliveryMinutes: map['min_delivery_minutes'] != null ? (map['min_delivery_minutes'] as num).toInt() : null,
+      deliveryWindow: map['delivery_window'] != null ? DeliveryWindow.fromMap(map['delivery_window']) : null,
     );
   }
 
@@ -175,4 +182,38 @@ class Banner {
 
   @override
   int get hashCode => id.hashCode ^ title.hashCode ^ thumbnail.hashCode;
+}
+
+class DeliveryWindow {
+  final String name;
+  final String startTime;
+  final String endTime;
+  final bool isTomorrow;
+
+  DeliveryWindow({
+    required this.name,
+    required this.startTime,
+    required this.endTime,
+    required this.isTomorrow,
+  });
+
+  String get timeRange => '$startTime - $endTime';
+
+  Map<String, dynamic> toMap() {
+    return <String, dynamic>{
+      'name': name,
+      'start_time': startTime,
+      'end_time': endTime,
+      'is_tomorrow': isTomorrow,
+    };
+  }
+
+  factory DeliveryWindow.fromMap(Map<String, dynamic> map) {
+    return DeliveryWindow(
+      name: map['name'] ?? '',
+      startTime: map['start_time'] ?? '',
+      endTime: map['end_time'] ?? '',
+      isTomorrow: map['is_tomorrow'] ?? false,
+    );
+  }
 }

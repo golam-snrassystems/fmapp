@@ -100,7 +100,10 @@ class _PopularProductCardState extends ConsumerState<PopularProductCard> {
                         decoration: BoxDecoration(
                           color: Colors.grey.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(8.r),
-                          image: DecorationImage(image: CachedNetworkImageProvider(widget.variant.thumbnail, ))
+                          image: DecorationImage(
+                            image: CachedNetworkImageProvider(widget.variant.thumbnail),
+                            fit: BoxFit.cover,
+                          )
                         ),
                         alignment: AlignmentGeometry.bottomCenter,
                         padding: EdgeInsets.all(2.r),
@@ -174,22 +177,22 @@ class _PopularProductCardState extends ConsumerState<PopularProductCard> {
                                     ],
                                   ),
                                 ),
-                                Container(
-                                  padding: EdgeInsets.symmetric(
-                                      horizontal: 5.w, vertical: 2.h),
-                                  decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(15.r),
-                                      color: EcommerceAppColor.white),
-                                  child: Text(
-                                    '${widget.variant.stock} Stock',
-                                    style: AppTextStyle(context)
-                                        .bodyTextSmall
-                                        .copyWith(
-                                        color: EcommerceAppColor.black,
-                                        fontWeight: FontWeight.w500,
-                                        fontSize: 10.sp),
-                                  ),
-                                )
+                                // Container(
+                                //   padding: EdgeInsets.symmetric(
+                                //       horizontal: 5.w, vertical: 2.h),
+                                //   decoration: BoxDecoration(
+                                //       borderRadius: BorderRadius.circular(15.r),
+                                //       color: EcommerceAppColor.white),
+                                //   child: Text(
+                                //     '${widget.variant.stock} Stock',
+                                //     style: AppTextStyle(context)
+                                //         .bodyTextSmall
+                                //         .copyWith(
+                                //         color: EcommerceAppColor.black,
+                                //         fontWeight: FontWeight.w500,
+                                //         fontSize: 10.sp),
+                                //   ),
+                                // )
                               ],
                             ),
                           ],
@@ -271,17 +274,31 @@ class _PopularProductCardState extends ConsumerState<PopularProductCard> {
                       children: [
                         Gap(2.h),
                         Text(
-                          "${widget.variant.fullName}\n",
+                          widget.variant.fullName,
                           style: AppTextStyle(context)
                               .bodyText
                               .copyWith(fontWeight: FontWeight.w400, fontSize: 14),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        if (widget.variant.deliveryWindow != null) ...[
-                          Gap(4.h),
-                          _buildDeliveryWindowBadge(context),
+                        if (widget.variant.shortDescription.isNotEmpty) ...[
+                          Gap(2.h),
+                          Text(
+                            widget.variant.shortDescription,
+                            style: AppTextStyle(context)
+                                .bodyTextSmall
+                                .copyWith(
+                                  fontSize: 11.sp,
+                                  color: colors(context).bodyTextSmallColor?.withValues(alpha: 0.7),
+                                ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ],
+                        // if (widget.variant.deliveryWindow != null) ...[
+                        //   Gap(4.h),
+                        //   _buildDeliveryWindowBadge(context),
+                        // ],
                         Spacer(),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,

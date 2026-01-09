@@ -350,7 +350,7 @@ class _UberStyleAddressModalState extends ConsumerState<UberStyleAddressModal> {
         await _getAddressFromLatLng(selectedLocation);
 
         // Update search field with selected place name
-        _searchController.text = data['result']['name'] ?? '';
+        _searchController.clear();
         _searchFocusNode.unfocus();
       }
     } catch (e) {
@@ -484,17 +484,19 @@ class _UberStyleAddressModalState extends ConsumerState<UberStyleAddressModal> {
                     child: Row(
                       children: [
                         IconButton(
-                          icon: const Icon(Icons.arrow_back),
+                          icon: const Icon(Icons.arrow_back, color: Colors.black),
                           onPressed: () => Navigator.pop(context),
                         ),
                         Expanded(
                           child: TextField(
                             controller: _searchController,
                             focusNode: _searchFocusNode,
+                            style: AppTextStyle(context).bodyTextSmall.copyWith(color: Colors.black),
+                            cursorColor: Colors.black,
                             decoration: InputDecoration(
                               hintText: 'Search location...',
                               border: InputBorder.none,
-                              hintStyle: AppTextStyle(context).bodyTextSmall,
+                              hintStyle: AppTextStyle(context).bodyTextSmall.copyWith(color: Colors.grey),
                             ),
                             onTap: () {
                               setState(() {
@@ -514,7 +516,7 @@ class _UberStyleAddressModalState extends ConsumerState<UberStyleAddressModal> {
                           )
                         else if (_searchController.text.isNotEmpty)
                           IconButton(
-                            icon: const Icon(Icons.clear),
+                            icon: const Icon(Icons.clear, color: Colors.black),
                             onPressed: () {
                               _searchController.clear();
                               setState(() {
@@ -567,6 +569,7 @@ class _UberStyleAddressModalState extends ConsumerState<UberStyleAddressModal> {
                                   : (suggestion['description'] ?? ''),
                               style: AppTextStyle(context).bodyTextSmall.copyWith(
                                     fontWeight: FontWeight.w600,
+                                    color: Colors.black,
                                   ),
                             ),
                             subtitle: Text(
@@ -624,6 +627,7 @@ class _UberStyleAddressModalState extends ConsumerState<UberStyleAddressModal> {
             snapSizes: const [0.15, 0.4, 0.9],
             builder: (context, scrollController) {
               return Container(
+                padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
                 decoration: BoxDecoration(
                   color: Theme.of(context).scaffoldBackgroundColor,
                   borderRadius: BorderRadius.vertical(
@@ -713,6 +717,7 @@ class _UberStyleAddressModalState extends ConsumerState<UberStyleAddressModal> {
                                 value: value!,
                                 hintText: S.of(context).name,
                               ),
+                              onTap: () => _sheetController.animateTo(0.9, duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
                             ),
                             Gap(14.h),
 
@@ -732,6 +737,7 @@ class _UberStyleAddressModalState extends ConsumerState<UberStyleAddressModal> {
                                 minLength: phoneMinLength,
                                 maxLength: phoneMaxLength,
                               ),
+                              onTap: () => _sheetController.animateTo(0.9, duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
                             ),
                             Gap(14.h),
 
@@ -748,6 +754,7 @@ class _UberStyleAddressModalState extends ConsumerState<UberStyleAddressModal> {
                                     controller: areaController,
                                     textInputAction: TextInputAction.next,
                                     validator: (value) => null,
+                                    onTap: () => _sheetController.animateTo(0.9, duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
                                   ),
                                 ),
                                 Gap(5.w),
@@ -760,6 +767,7 @@ class _UberStyleAddressModalState extends ConsumerState<UberStyleAddressModal> {
                                     controller: flatNumController,
                                     textInputAction: TextInputAction.next,
                                     validator: (value) => null,
+                                    onTap: () => _sheetController.animateTo(0.9, duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
                                   ),
                                 ),
                                 Gap(5.w),
@@ -772,6 +780,7 @@ class _UberStyleAddressModalState extends ConsumerState<UberStyleAddressModal> {
                                     controller: postalCodeController,
                                     textInputAction: TextInputAction.next,
                                     validator: (value) => null,
+                                    onTap: () => _sheetController.animateTo(0.9, duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
                                   ),
                                 ),
                               ],
@@ -791,6 +800,7 @@ class _UberStyleAddressModalState extends ConsumerState<UberStyleAddressModal> {
                                 value: value!,
                                 hintText: S.of(context).addressLine1,
                               ),
+                              onTap: () => _sheetController.animateTo(0.9, duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
                             ),
                             Gap(14.h),
 
@@ -802,6 +812,7 @@ class _UberStyleAddressModalState extends ConsumerState<UberStyleAddressModal> {
                               controller: addressLine2Controller,
                               textInputAction: TextInputAction.next,
                               validator: (value) => null,
+                              onTap: () => _sheetController.animateTo(0.9, duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
                             ),
                             Gap(14.h),
 

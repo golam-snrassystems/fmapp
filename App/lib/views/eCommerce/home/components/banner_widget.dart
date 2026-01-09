@@ -106,7 +106,7 @@ class _BannerWidgetState extends ConsumerState<BannerWidget> {
                   height: 150.0.h,
                   autoPlay: true,
                   enlargeStrategy: CenterPageEnlargeStrategy.height,
-                  autoPlayInterval: const Duration(seconds: 2),
+                  autoPlayInterval: const Duration(milliseconds: 2500),
                   viewportFraction: 0.8,
                   enlargeFactor: 0.35,
                   onPageChanged: (index, reason) {

@@ -2,15 +2,15 @@ import 'dart:convert';
 
 class OnboardingPageModel {
   final int id;
-  final String title;
-  final String description;
+  final String? title;
+  final String? description;
   final String? imageUrl;
   final int position;
 
   OnboardingPageModel({
     required this.id,
-    required this.title,
-    required this.description,
+    this.title,
+    this.description,
     this.imageUrl,
     required this.position,
   });
@@ -44,8 +44,8 @@ class OnboardingPageModel {
   factory OnboardingPageModel.fromMap(Map<String, dynamic> map) {
     return OnboardingPageModel(
       id: map['id'] as int,
-      title: map['title'] as String,
-      description: map['description'] as String,
+      title: map['title'] != null ? map['title'] as String : null,
+      description: map['description'] != null ? map['description'] as String : null,
       imageUrl: map['image_url'] != null ? map['image_url'] as String : null,
       position: map['position'] as int,
     );

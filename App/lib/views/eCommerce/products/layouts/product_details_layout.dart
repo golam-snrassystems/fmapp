@@ -62,7 +62,7 @@ class _EcommerceProductDetailsLayoutState
       child: LoadingWrapperWidget(
         isLoading: ref.watch(cartController).isLoading,
         child: SafeArea(
-          top: true,
+          top: false,
           bottom: false,
           child: Scaffold(
             backgroundColor: colors(context).accentColor,

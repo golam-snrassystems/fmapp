@@ -6,10 +6,12 @@ import 'package:fishmongers/components/ecommerce/app_bar.dart';
 import 'package:fishmongers/config/app_color.dart';
 import 'package:fishmongers/config/app_constants.dart';
 import 'package:fishmongers/controllers/eCommerce/product/parent_product_controller.dart';
+import 'package:fishmongers/models/eCommerce/product/product_details.dart';
 import 'package:fishmongers/routes.dart';
 import 'package:fishmongers/utils/context_less_navigation.dart';
 import 'package:fishmongers/utils/global_function.dart';
 import 'package:fishmongers/utils/is_dark_mode.dart';
+import 'package:fishmongers/views/eCommerce/products/components/similar_products_widget.dart';
 
 /// Simplified parent product page for variant selection
 /// Shows product info and variants without prices, reviews, or add-to-cart
@@ -26,87 +28,89 @@ class ParentProductLayout extends ConsumerWidget {
     bool isDark = isDarkMode();
     final asyncValue = ref.watch(parentProductControllerProvider(productId));
 
+    String title = '';
+    if (asyncValue.hasValue && asyncValue.value != null) {
+      title = asyncValue.value!.product.name;
+    }
+
     return Scaffold(
       backgroundColor: isDark ? Colors.black : Colors.white,
-      appBar: mainAppbar(context, title: 'Select Variant'),
+      extendBodyBehindAppBar: true,
+      appBar: mainAppbar(
+        context,
+        title: title,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leadingCircleColor: isDark ? Colors.black54 : Colors.white,
+      ),
       body: asyncValue.when(
         data: (productDetails) {
           final product = productDetails.product;
           
-          return SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Product Image Carousel
-                _buildImageCarousel(product.thumbnails, isDark),
+          return ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              // Parent Product Thumbnail (Square, full width)
+              AspectRatio(
+                aspectRatio: 1.0,
+                child: Container(
+                  width: double.infinity,
+                  color: isDark ? Colors.grey[900] : Colors.grey[100],
+                  child: product.thumbnails.isEmpty
+                      ? Center(
+                          child: Icon(
+                            Icons.image,
+                            size: 80.sp,
+                            color: Colors.grey,
+                          ),
+                        )
+                      : CachedNetworkImage(
+                          imageUrl: product.thumbnails[0].thumbnail ?? '',
+                          fit: BoxFit.cover,
+                          placeholder: (context, url) => Center(
+                            child: CircularProgressIndicator(),
+                          ),
+                          errorWidget: (context, url, error) => Center(
+                            child: Icon(
+                              Icons.broken_image,
+                              size: 80.sp,
+                              color: Colors.grey,
+                            ),
+                          ),
+                        ),
+                ),
+              ),
 
-                SizedBox(height: 16.h),
+              SizedBox(height: 24.h),
 
-                // Product Name
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w),
-                  child: Text(
-                    product.name,
-                    style: TextStyle(
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white : Colors.black87,
-                    ),
+              // Variants Section Header
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16.w),
+                child: Text(
+                  'Available Variants',
+                  style: TextStyle(
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white : Colors.black87,
                   ),
                 ),
+              ),
 
-                SizedBox(height: 8.h),
+              SizedBox(height: 16.h),
 
-                // Product Description (if available)
-                if (product.shortDescription != null &&
-                    product.shortDescription!.isNotEmpty)
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16.w),
-                    child: Text(
-                      product.shortDescription!,
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        color: isDark ? Colors.white70 : Colors.black54,
-                        height: 1.5,
-                      ),
-                    ),
-                  ),
+              // Variant Cards
+              if (product.colors.isNotEmpty)
+                _buildColorVariants(product.colors, productId, isDark),
 
-                SizedBox(height: 24.h),
+              if (product.productSizeList.isNotEmpty)
+                _buildSizeVariants(product.productSizeList, productId, isDark),
 
-                // Divider
-                Divider(
-                  color: isDark ? Colors.grey[800] : Colors.grey[200],
-                  thickness: 1,
-                ),
+              SizedBox(height: 16.h),
+              
+              SimilarProductsWidget(productDetails: productDetails),
 
-                SizedBox(height: 16.h),
-
-                // Variants Section Header
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w),
-                  child: Text(
-                    'Available Variants',
-                    style: TextStyle(
-                      fontSize: 18.sp,
-                      fontWeight: FontWeight.w600,
-                      color: isDark ? Colors.white : Colors.black87,
-                    ),
-                  ),
-                ),
-
-                SizedBox(height: 16.h),
-
-                // Variants Grid (showing colors and sizes)
-                if (product.colors.isNotEmpty)
-                  _buildColorVariants(product.colors, productId, isDark),
-
-                if (product.productSizeList.isNotEmpty)
-                  _buildSizeVariants(product.productSizeList, productId, isDark),
-
-                SizedBox(height: 24.h),
-              ],
-            ),
+              SizedBox(height: 100.h), // Bottom padding for navbar
+            ],
           );
         },
         loading: () => const Center(
@@ -140,6 +144,78 @@ class ParentProductLayout extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildSquareProductImage(List thumbnails, bool isDark) {
+    // Debug logging
+    debugPrint('🖼️ Building square image');
+    debugPrint('🖼️ Thumbnails list: $thumbnails');
+    debugPrint('🖼️ Thumbnails length: ${thumbnails.length}');
+    
+    // Get the first thumbnail or show placeholder
+    String imageUrl = '';
+    if (thumbnails.isNotEmpty) {
+      final firstThumb = thumbnails[0];
+      debugPrint('🖼️ First thumbnail object: $firstThumb');
+      debugPrint('🖼️ First thumbnail type: ${firstThumb.runtimeType}');
+      
+      // Try different possible field names
+      try {
+        if (firstThumb is Map) {
+          debugPrint('🖼️ Thumbnail is Map');
+          imageUrl = firstThumb['thumbnail_url']?.toString() ?? 
+                     firstThumb['thumbnailUrl']?.toString() ?? 
+                     firstThumb['thumbnail']?.toString() ?? 
+                     firstThumb['url']?.toString() ?? '';
+        } else {
+          debugPrint('🖼️ Thumbnail is Object');
+          // Try accessing as object property
+          try {
+            imageUrl = (firstThumb.thumbnailUrl ?? '').toString();
+            debugPrint('🖼️ Got thumbnailUrl: $imageUrl');
+          } catch (e) {
+            debugPrint('🖼️ thumbnailUrl failed, trying thumbnail');
+            imageUrl = (firstThumb.thumbnail ?? '').toString();
+          }
+        }
+      } catch (e) {
+        debugPrint('⚠️ Error accessing thumbnail: $e');
+      }
+    }
+    
+    debugPrint('🖼️ Final imageUrl: $imageUrl');
+
+    return AspectRatio(
+      aspectRatio: 1.0, // Square aspect ratio
+      child: Container(
+        width: double.infinity,
+        color: isDark ? Colors.grey[850] : EcommerceAppColor.offWhite,
+        child: imageUrl.isEmpty
+            ? Center(
+                child: Icon(
+                  Icons.image_not_supported,
+                  size: 64.sp,
+                  color: Colors.grey[400],
+                ),
+              )
+            : CachedNetworkImage(
+                imageUrl: imageUrl,
+                fit: BoxFit.cover,
+                placeholder: (context, url) => const Center(
+                  child: CircularProgressIndicator(),
+                ),
+                errorWidget: (context, url, error) {
+                  return Center(
+                    child: Icon(
+                      Icons.image_not_supported,
+                      size: 64.sp,
+                      color: Colors.grey[400],
+                    ),
+                  );
+                },
+              ),
       ),
     );
   }

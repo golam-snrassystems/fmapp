@@ -6,26 +6,34 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class SearchSuggestionsState {
   final List<ProductVariant> latestSearched;
   final List<ProductVariant> randomVariants;
+  final List<ProductVariant> searchResults;
   final bool isLoading;
+  final bool isSearching;
   final String? errorMessage;
 
   SearchSuggestionsState({
     this.latestSearched = const [],
     this.randomVariants = const [],
+    this.searchResults = const [],
     this.isLoading = false,
+    this.isSearching = false,
     this.errorMessage,
   });
 
   SearchSuggestionsState copyWith({
     List<ProductVariant>? latestSearched,
     List<ProductVariant>? randomVariants,
+    List<ProductVariant>? searchResults,
     bool? isLoading,
+    bool? isSearching,
     String? errorMessage,
   }) {
     return SearchSuggestionsState(
       latestSearched: latestSearched ?? this.latestSearched,
       randomVariants: randomVariants ?? this.randomVariants,
+      searchResults: searchResults ?? this.searchResults,
       isLoading: isLoading ?? this.isLoading,
+      isSearching: isSearching ?? this.isSearching,
       errorMessage: errorMessage ?? this.errorMessage,
     );
   }
@@ -82,6 +90,37 @@ class SearchController extends StateNotifier<SearchSuggestionsState> {
         errorMessage: e.toString(),
       );
     }
+  }
+
+  /// Real-time search across all deliverable variants
+  Future<void> searchVariants(String query) async {
+    if (query.trim().length < 2) {
+      // Clear search results if query is too short
+      state = state.copyWith(searchResults: [], isSearching: false);
+      return;
+    }
+
+    state = state.copyWith(isSearching: true, errorMessage: null);
+
+    try {
+      final result = await _searchService.searchVariants(query: query);
+
+      state = state.copyWith(
+        searchResults: result['variants'] as List<ProductVariant>,
+        isSearching: false,
+      );
+    } catch (e) {
+      state = state.copyWith(
+        isSearching: false,
+        errorMessage: e.toString(),
+        searchResults: [],
+      );
+    }
+  }
+
+  /// Clear search results
+  void clearSearchResults() {
+    state = state.copyWith(searchResults: []);
   }
 
   /// Refresh search suggestions

@@ -201,13 +201,32 @@ class _ListProductCardState extends ConsumerState<ListProductCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: Text(
-                        '${widget.variant.fullName}\n',
-                        style: AppTextStyle(context)
-                            .bodyText
-                            .copyWith(fontWeight: FontWeight.w500),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.variant.fullName,
+                            style: AppTextStyle(context)
+                                .bodyText
+                                .copyWith(fontWeight: FontWeight.w500),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (widget.variant.shortDescription.isNotEmpty) ...[
+                            Gap(2.h),
+                            Text(
+                              widget.variant.shortDescription,
+                              style: AppTextStyle(context)
+                                  .bodyTextSmall
+                                  .copyWith(
+                                    fontSize: 11.sp,
+                                    color: colors(context).bodyTextSmallColor?.withValues(alpha: 0.7),
+                                  ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                     if (onTapRemove != null)
@@ -250,17 +269,18 @@ class _ListProductCardState extends ConsumerState<ListProductCard> {
                         ],
                       ),
                     ),
-                    CircleAvatar(
-                      radius: 2.5,
-                      backgroundColor:
-                          EcommerceAppColor.lightGray.withValues(alpha: 0.3),
-                    ),
-                    Text(
-                      '${widget.variant.stock} Stock',
-                      style: AppTextStyle(context)
-                          .bodyTextSmall
-                          .copyWith(fontWeight: FontWeight.w500),
-                    )
+                    // Stock display commented out
+                    // CircleAvatar(
+                    //   radius: 2.5,
+                    //   backgroundColor:
+                    //       EcommerceAppColor.lightGray.withValues(alpha: 0.3),
+                    // ),
+                    // Text(
+                    //   '${widget.variant.stock} Stock',
+                    //   style: AppTextStyle(context)
+                    //       .bodyTextSmall
+                    //       .copyWith(fontWeight: FontWeight.w500),
+                    // )
                   ],
                 ),
                 Gap(10.h),
@@ -403,7 +423,7 @@ class _ListProductCardState extends ConsumerState<ListProductCard> {
           if (!hasTravelTime) ...[
             Icon(
               Icons.access_time_rounded,
-              size: 11.sp,
+              size: 10.sp,
               color: EcommerceAppColor.green,
             ),
             Gap(3.w),

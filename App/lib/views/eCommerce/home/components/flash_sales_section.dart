@@ -109,8 +109,8 @@ class _FlashSalesSectionState extends ConsumerState<FlashSalesSection> {
                   variant: variants[index],
                   onTap: () {
                     context.nav.pushNamed(
-                      Routes.getProductDetailsRouteName(AppConstants.appServiceName),
-                      arguments: variants[index].id,
+                      Routes.getVariantSelectionWithScrollRouteName(AppConstants.appServiceName),
+                      arguments: [variants[index].productId, variants[index].id],
                     );
                   },
                   hideCartButton: false, // Show cart button

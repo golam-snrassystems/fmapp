@@ -83,19 +83,20 @@ class StorySection extends ConsumerWidget {
                               color: Colors.grey[600],
                             ),
                           )
-                        : Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12.r),
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  Colors.transparent,
-                                  Colors.black.withOpacity(0.3),
-                                ],
-                              ),
-                            ),
-                          ),
+                        : null,
+                        // Container(
+                        //     decoration: BoxDecoration(
+                        //       borderRadius: BorderRadius.circular(12.r),
+                        //       gradient: LinearGradient(
+                        //         begin: Alignment.topCenter,
+                        //         end: Alignment.bottomCenter,
+                        //         colors: [
+                        //           Colors.transparent,
+                        //           Colors.black.withOpacity(0.3),
+                        //         ],
+                        //       ),
+                        //     ),
+                        //   ),
                   ),
                 );
               },

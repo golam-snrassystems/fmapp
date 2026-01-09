@@ -53,6 +53,7 @@ class AppConstants {
   static const String getCategoryWiseProducts =
       '$baseUrl/product-variants'; // Use with category filter - NOW RETURNS VARIANTS
   static const String getProductDetails = '$baseUrl/product-variants/show';
+  static const String getProductVariantsByParent = '$baseUrl/products/variants';
   static const String productFavoriteAddRemoveUrl =
       '$baseUrl/product-variants/favorite';
   static const String getFavoriteProducts = '$baseUrl/product-variants/favorites';
@@ -111,9 +112,11 @@ class AppConstants {
 
   // Search
   static const String searchSuggestions = '$baseUrl/search/suggestions';
+  static const String search = '$baseUrl/search';
   static const String searchCategoryVariants = '$baseUrl/search/category-variants';
   static const String trackSearch = '$baseUrl/search/track';
   static const String clearSearchHistory = '$baseUrl/search/history';
+
 
   // dynamic url based on the service name
   static String getDashboardInfoUrl(String serviceName) =>

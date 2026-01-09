@@ -65,40 +65,6 @@ class _EcommerceSearchViewState extends ConsumerState<EcommerceSearchView> {
     }
     _lastKnownLocation = currentLocation;
 
-    // Combine and filter variants based on search query
-    final allVariants = [
-      ...searchState.latestSearched,
-      ...searchState.randomVariants,
-    ];
-
-    final filteredVariants = _searchQuery.isEmpty
-        ? allVariants
-        : allVariants.where((variant) {
-            final searchLower = _searchQuery.toLowerCase();
-            final variantName = variant.name.toLowerCase();
-            final productName = (variant.product?.name ?? '').toLowerCase();
-            final description = (variant.shortDescription ?? '').toLowerCase();
-            
-            // Split search into words for fuzzy matching
-            final searchWords = searchLower.split(RegExp(r'\s+'))
-                .where((word) => word.length >= 2)
-                .toList();
-            
-            // If no valid search words, match everything
-            if (searchWords.isEmpty) {
-              return variantName.contains(searchLower) || 
-                     productName.contains(searchLower) ||
-                     description.contains(searchLower);
-            }
-            
-            // Check if ALL words match somewhere (variant name, product name, or description)
-            return searchWords.every((word) =>
-              variantName.contains(word) ||
-              productName.contains(word) ||
-              description.contains(word)
-            );
-          }).toList();
-
     return Scaffold(
       appBar: mainAppbar(
         context,
@@ -114,14 +80,12 @@ class _EcommerceSearchViewState extends ConsumerState<EcommerceSearchView> {
             padding: EdgeInsets.all(16.w),
             color: isDark ? Colors.grey[900] : Colors.white,
             child: AbsorbPointer(
-              absorbing: allVariants.isEmpty, // Disable interactions when no products
+              absorbing: false, // Always allow search input
               child: Opacity(
-                opacity: allVariants.isEmpty ? 0.5 : 1.0,
+                opacity: 1.0,
                 child: CustomSearchField(
                   name: 'product_search',
-                  hintText: allVariants.isEmpty 
-                      ? 'No products available in your area' 
-                      : 'Search for products...',
+                  hintText: 'Search for products...',
                   textInputType: TextInputType.text,
                   controller: _searchController,
                   widget: Container(
@@ -129,23 +93,23 @@ class _EcommerceSearchViewState extends ConsumerState<EcommerceSearchView> {
                     child: SvgPicture.asset(
                       Assets.svg.searchHome,
                       colorFilter: ColorFilter.mode(
-                        allVariants.isEmpty 
-                            ? Colors.grey // Grey icon when disabled
-                            : (isDark ? Colors.white : EcommerceAppColor.primaryDark),
+                        isDark ? Colors.white : EcommerceAppColor.primaryDark,
                         BlendMode.srcIn,
                       ),
                     ),
                   ),
-                  fillColor: allVariants.isEmpty
-                      ? (isDark ? Colors.grey[900] : Colors.grey[200]) // Grey background when disabled
-                      : (isDark ? Colors.grey[850] : EcommerceAppColor.offWhite),
+                  fillColor: isDark ? Colors.grey[850] : EcommerceAppColor.offWhite,
                   borderColor: isDark ? Colors.grey[700]! : Colors.grey[300]!,
                   borderWidth: 1,
                   onChanged: (value) {
-                    if (allVariants.isNotEmpty) {
-                      setState(() {
-                        _searchQuery = value ?? '';
-                      });
+                    setState(() {
+                      _searchQuery = value ?? '';
+                    });
+                    // Trigger real-time search API call
+                    if (_searchQuery.trim().length >= 2) {
+                      ref.read(searchControllerProvider.notifier).searchVariants(_searchQuery);
+                    } else {
+                      ref.read(searchControllerProvider.notifier).clearSearchResults();
                     }
                   },
                 ),
@@ -165,7 +129,9 @@ class _EcommerceSearchViewState extends ConsumerState<EcommerceSearchView> {
                         },
                         child: _searchQuery.isEmpty
                             ? _buildSuggestionsView(isDark, searchState, isLoggedIn)
-                            : _buildSearchResults(isDark, filteredVariants),
+                            : searchState.isSearching
+                                ? const Center(child: CircularProgressIndicator())
+                                : _buildSearchResults(isDark, searchState.searchResults),
                       ),
           ),
         ],
@@ -179,7 +145,7 @@ class _EcommerceSearchViewState extends ConsumerState<EcommerceSearchView> {
     SearchSuggestionsState searchState,
     bool isLoggedIn,
   ) {
-    final hasRecentSearches = searchState.latestSearched.isNotEmpty;
+    final hasRecentSearches = false; // searchState.latestSearched.isNotEmpty; // Disabling search history
     final hasRandomVariants = searchState.randomVariants.isNotEmpty;
 
     if (!hasRecentSearches && !hasRandomVariants) {
@@ -304,7 +270,7 @@ class _EcommerceSearchViewState extends ConsumerState<EcommerceSearchView> {
     }
 
     return GridView.builder(
-      padding: EdgeInsets.all(16.w),
+      padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 100.h), // Added bottom padding
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         crossAxisSpacing: 12.w,
@@ -313,18 +279,25 @@ class _EcommerceSearchViewState extends ConsumerState<EcommerceSearchView> {
       ),
       itemCount: variants.length,
       itemBuilder: (context, index) {
+        final variant = variants[index];
         return ClipRRect(
           borderRadius: BorderRadius.circular(12.r),
           child: PopularProductCard(
-            variant: variants[index],
+            variant: variant,
             width: double.infinity,
             paddingRight: 0,
             margin: EdgeInsets.zero,
             hideCartButton: true,
             onTap: () {
+              // Track variant view
+              // ref
+              //     .read(searchControllerProvider.notifier)
+              //     .trackVariantView(variant.id); // Disabling search history tracking
+
+              // Navigate to product details
               context.nav.pushNamed(
-                Routes.getProductDetailsRouteName(AppConstants.appServiceName),
-                arguments: variants[index].id,
+                Routes.getVariantSelectionWithScrollRouteName(AppConstants.appServiceName),
+                arguments: [variant.productId, variant.id],
               );
             },
           ),
@@ -357,8 +330,8 @@ class _EcommerceSearchViewState extends ConsumerState<EcommerceSearchView> {
             hideCartButton: true,
             onTap: () {
               context.nav.pushNamed(
-                Routes.getProductDetailsRouteName(AppConstants.appServiceName),
-                arguments: variants[index].id,
+                Routes.getVariantSelectionWithScrollRouteName(AppConstants.appServiceName),
+                arguments: [variants[index].productId, variants[index].id],
               );
             },
           ),

@@ -116,7 +116,7 @@ class _SplashLayoutState extends ConsumerState<SplashLayout> {
           debugPrint('   mounted: $mounted');
           
           // Add minimal delay to show splash screen briefly
-          await Future.delayed(const Duration(seconds: 3));
+          await Future.delayed(const Duration(milliseconds: 1500));
           
           debugPrint('⏰ Delay completed, ready to navigate');
           debugPrint('   mounted after delay: $mounted');
@@ -127,15 +127,14 @@ class _SplashLayoutState extends ConsumerState<SplashLayout> {
           }
           
           // Check conditions explicitly
-          final shouldShowOnboarding = firstOpenStatus == false && (authToken == null || user == null);
+          // Show onboarding if user is not logged in, regardless of whether it's the first open
+          final shouldShowOnboarding = (authToken == null || user == null);
           final isAuthenticated = (authToken != null) && (user != null);
           debugPrint('   shouldShowOnboarding: $shouldShowOnboarding');
           debugPrint('   isAuthenticated: $isAuthenticated');
           
-          // firstOpenStatus == false means fresh install, should show onboarding
-          // firstOpenStatus == true means user has seen onboarding before
           if (shouldShowOnboarding) {
-            debugPrint('   → Going to ONBOARDING (fresh install)');
+            debugPrint('   → Going to ONBOARDING');
             if (!mounted) {
               debugPrint('   ⚠️ Lost mounted state, aborting navigation');
               return;
@@ -146,13 +145,10 @@ class _SplashLayoutState extends ConsumerState<SplashLayout> {
                 pageBuilder: ((context, animation, secondaryAnimation) =>
                     const OnboardingView()),
                 transitionDuration: const Duration(milliseconds: 600),
-                barrierColor: Colors.black.withValues(alpha: 0.5),
                 transitionsBuilder:
                     (context, animation, secondaryAnimation, child) {
-                  var offsetAnimation = animation.drive(
-                      Tween(begin: const Offset(0.0, 1.0), end: Offset.zero));
-                  return SlideTransition(
-                    position: offsetAnimation,
+                  return FadeTransition(
+                    opacity: animation,
                     child: child,
                   );
                 },
@@ -207,7 +203,7 @@ class _SplashLayoutState extends ConsumerState<SplashLayout> {
                       height: 100.r,
                       width: 100.r,
                       color: GlobalFunction.getContainerColor(),
-                    ).animate(delay: 3.seconds).moveX(duration: 500.ms, begin: 0.0, end: -200.0)
+                    ).animate(delay: 1500.ms).moveX(duration: 500.ms, begin: 0.0, end: -200.0)
                   ],
                 ),
               ),
@@ -242,7 +238,7 @@ class _SplashLayoutState extends ConsumerState<SplashLayout> {
                     height: 100.r,
                     width: 280.r,
                   )
-                      .animate(delay: 2.seconds)
+                      .animate(delay: 1000.ms)
                       .moveX(duration: 500.ms, begin: 0.0, end: 280.0)
                       .callback(callback: (value) {})
                 ],

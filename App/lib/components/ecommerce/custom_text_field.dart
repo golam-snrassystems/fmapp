@@ -21,6 +21,7 @@ class CustomTextFormField extends StatelessWidget {
   final int? maxLines;
   final bool showName;
   final String hintText;
+  final VoidCallback? onTap;
 
   const CustomTextFormField({
     super.key,
@@ -37,6 +38,7 @@ class CustomTextFormField extends StatelessWidget {
     this.maxLines,
     this.showName = true,
     required this.hintText,
+    this.onTap,
   });
 
   @override
@@ -122,6 +124,7 @@ class CustomTextFormField extends StatelessWidget {
             keyboardType: textInputType,
             textInputAction: textInputAction,
             validator: validator,
+            onTap: onTap,
           ),
         ),
       ],

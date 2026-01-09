@@ -50,6 +50,7 @@ import 'package:fishmongers/views/grocery/dashboard/dashboard_view.dart';
 import 'package:fishmongers/views/grocery/home/home_view.dart';
 import 'package:fishmongers/views/pharmacy/dashboard/dashboard_view.dart';
 import 'package:fishmongers/views/pharmacy/home/home_view.dart';
+import 'package:fishmongers/views/eCommerce/products/variant_selection_with_scroll_view.dart';
 
 import 'views/common/currency/currency_view.dart';
 
@@ -99,6 +100,7 @@ class Routes {
   static const String notificationView = '/notificationView';
   static const String flashSaleDetails = '/flashSaleDetails';
   static const String storyVariants = '/storyVariants'; // Added
+  static const String variantSelectionWithScroll = '/variantSelectionWithScroll'; // Auto-scroll to selected variant
 
   static String getCoreRouteName(String service) {
     return '$service$core';
@@ -186,6 +188,10 @@ class Routes {
 
   static String getNotificationRouteName(String service) {
     return '$service$notificationView';
+  }
+
+  static String getVariantSelectionWithScrollRouteName(String service) {
+    return '$service$variantSelectionWithScroll';
   }
 }
 
@@ -760,6 +766,16 @@ Route generatedRoutes(RouteSettings settings) {
       settings.name == Routes.getStoryVariantsRouteName(serviceName)) {
     final Story story = settings.arguments as Story;
     final Widget view = StoryVariantsLayout(story: story);
+    return go(view, settings);
+  } else if (serviceName != null &&
+      settings.name == Routes.getVariantSelectionWithScrollRouteName(serviceName)) {
+    final List arguments = settings.arguments as List;
+    final int parentProductId = arguments[0] as int;
+    final int selectedVariantId = arguments[1] as int;
+    final Widget view = VariantSelectionWithScrollView(
+      parentProductId: parentProductId,
+      selectedVariantId: selectedVariantId,
+    );
     return go(view, settings);
   } else {
     final Widget view = handleCommonRoutes(settings.name, settings);

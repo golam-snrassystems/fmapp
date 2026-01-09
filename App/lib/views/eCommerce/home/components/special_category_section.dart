@@ -71,9 +71,9 @@ class _SpecialCategorySectionState
               itemBuilder: (context, index) => PopularProductCard(
                 variant: variants[index],
                 onTap: () => context.nav.pushNamed(
-                  Routes.getProductDetailsRouteName(
+                  Routes.getVariantSelectionWithScrollRouteName(
                       AppConstants.appServiceName),
-                  arguments: variants[index].id,
+                  arguments: [variants[index].productId, variants[index].id],
                 ),
               ),
             ),

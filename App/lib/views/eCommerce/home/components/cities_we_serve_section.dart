@@ -7,7 +7,7 @@ class CitiesWeServeSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cities = ['Bengaluru', 'Pune', 'Hyderabad', 'Kolkata'];
+    final cities = ['Bengaluru', 'Pune', 'Hyderabad', 'Kolkata', 'Agartala'];
 
     return Container(
       width: double.infinity,
@@ -23,37 +23,33 @@ class CitiesWeServeSection extends StatelessWidget {
             ),
           ),
           SizedBox(height: 16.h),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: cities.map((city) {
-                return Padding(
-                  padding: EdgeInsets.only(right: 12.w),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 20.w,
-                      vertical: 10.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.blue.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(30.r),
-                      border: Border.all(
-                        color: Colors.blue,
-                        width: 1.5,
-                      ),
-                    ),
-                    child: Text(
-                      city,
-                      style: AppTextStyle(context).bodyText.copyWith(
+          Wrap(
+            spacing: 12.w,
+            runSpacing: 12.h,
+            children: cities.map((city) {
+              return Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 20.w,
+                  vertical: 6.h,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.blue.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(30.r),
+                  border: Border.all(
+                    color: Colors.blue,
+                    width: 1.5,
+                  ),
+                ),
+                child: Text(
+                  city,
+                  style: AppTextStyle(context).bodyText.copyWith(
                         color: Colors.blue,
                         fontWeight: FontWeight.w500,
                         fontSize: 14.sp,
                       ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
+                ),
+              );
+            }).toList(),
           ),
         ],
       ),

@@ -320,9 +320,9 @@ class _EcommerceProductsLayoutState
                     margin: EdgeInsets.only(bottom: 16.h),
                     variant: variant,
                     onTap: () => context.nav.pushNamed(
-                      Routes.getProductDetailsRouteName(
+                      Routes.getVariantSelectionWithScrollRouteName(
                           AppConstants.appServiceName),
-                      arguments: variant.id,
+                      arguments: [variant.productId, variant.id],
                     ),
                   ),
                 ),

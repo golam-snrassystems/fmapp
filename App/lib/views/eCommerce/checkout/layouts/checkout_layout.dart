@@ -399,23 +399,24 @@ class _EcommerceCheckoutLayoutState
                   ),
                 ),
               Gap(10.w),
-              if (isOnlinePaymentEnable)
-                Flexible(
-                  flex: 1,
-                  child: PayCard(
-                    isActive: false, // Disabled for now
-                    type: S.of(context).creditOrDebitCard,
-                    image: Assets.png.card.image(width: 24.w),
-                    onTap: () {
-                      // Disabled for now
-                      // if (selectedPaymentType != PaymentType.online) {
-                      //   setState(() {
-                      //     selectedPaymentType = PaymentType.online;
-                      //   });
-                      // }
-                    },
-                  ),
-                )
+              // Online payment option commented out - only COD available
+              // if (isOnlinePaymentEnable)
+              //   Flexible(
+              //     flex: 1,
+              //     child: PayCard(
+              //       isActive: false, // Disabled for now
+              //       type: S.of(context).creditOrDebitCard,
+              //       image: Assets.png.card.image(width: 24.w),
+              //       onTap: () {
+              //         // Disabled for now
+              //         // if (selectedPaymentType != PaymentType.online) {
+              //         //   setState(() {
+              //         //     selectedPaymentType = PaymentType.online;
+              //         //   });
+              //         // }
+              //       },
+              //     ),
+              //   )
             ],
           ),
         ],

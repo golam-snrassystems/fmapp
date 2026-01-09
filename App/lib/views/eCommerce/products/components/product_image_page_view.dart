@@ -105,7 +105,7 @@ class _ProductImagePageViewState extends ConsumerState<ProductImagePageView> {
                   child: networkImage(
                      url ??
                         '',
-                    fit: BoxFit.contain,
+                    fit: BoxFit.cover,
 
                   ),
                 );

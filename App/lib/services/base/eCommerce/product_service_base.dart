@@ -11,4 +11,5 @@ abstract class ProductProviderBase {
   });
   Future<Response> favoriteProductAddRemove({required int productId});
   Future<Response> getFavoriteProducts();
+  Future<Response> getProductVariantsByParent({required int productId});
 }

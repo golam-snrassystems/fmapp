@@ -136,7 +136,7 @@ class ProductCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
             Gap(5.h),
-            _buildDeliveryWindowBadge(context: context),
+            // _buildDeliveryWindowBadge(context: context),
             Gap(10.h),
             _buildReviewAndSoldCount(context: context),
             Gap(product.discountPrice > 0 ? 8.h : 10.h),

@@ -67,9 +67,9 @@ class SimilarProductsWidget extends StatelessWidget {
                   ],
                   onTap: () {
                     context.nav.popAndPushNamed(
-                      Routes.getProductDetailsRouteName(
+                      Routes.getVariantSelectionWithScrollRouteName(
                           AppConstants.appServiceName),
-                      arguments: variant.id,
+                      arguments: [variant.productId, variant.id],
                     );
                   },
                 );

@@ -19,7 +19,7 @@ class ProductNotFoundWidget extends StatelessWidget {
           Assets.png.searceResult.image(),
           Gap(40.h),
           Text(
-            S.of(context).productNotFount,
+            'Products coming soon',
             style: AppTextStyle(context)
                 .subTitle
                 .copyWith(color: EcommerceAppColor.gray),

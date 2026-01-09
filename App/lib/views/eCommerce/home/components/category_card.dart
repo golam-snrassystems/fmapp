@@ -41,9 +41,16 @@ class CategoryCard extends StatelessWidget {
                 height: 72.w,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
+                  // boxShadow: [
+                  //   BoxShadow(
+                  //     color: Colors.black.withOpacity(0.15),
+                  //     blurRadius: 8,
+                  //     offset: Offset(0, 4),
+                  //   ),
+                  // ],
                   image: DecorationImage(
                     image: CachedNetworkImageProvider(category.thumbnail),
-                    fit: BoxFit.cover,
+                    fit: BoxFit.contain,
                   ),
                 ),
               ),

@@ -27,7 +27,6 @@ class ProductDescription extends ConsumerStatefulWidget {
 }
 
 class _ProductDescriptionState extends ConsumerState<ProductDescription> {
-  bool isTextExpanded = false;
   bool isFavorite = true;
   @override
   void initState() {
@@ -99,42 +98,12 @@ class _ProductDescriptionState extends ConsumerState<ProductDescription> {
           Gap(8.h),
           if (widget.productDetails.product.shortDescription != null && 
               widget.productDetails.product.shortDescription!.isNotEmpty)
-            AnimatedSize(
-              duration: const Duration(milliseconds: 500),
-              child: isTextExpanded
-                  ? Text(
-                      widget.productDetails.product.shortDescription!,
-                      style: AppTextStyle(context)
-                          .bodyTextSmall
-                          .copyWith(fontSize: 12.sp, fontWeight: FontWeight.w400, ),
-                    )
-                  : Text(
-                      widget.productDetails.product.shortDescription!,
-                      style: AppTextStyle(context)
-                          .bodyTextSmall
-                          .copyWith(fontSize: 13.sp, fontWeight: FontWeight.w400),
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+            Text(
+              widget.productDetails.product.shortDescription!,
+              style: AppTextStyle(context)
+                  .bodyTextSmall
+                  .copyWith(fontSize: 13.sp, fontWeight: FontWeight.w400),
             ),
-          Gap(2.h),
-          GestureDetector(
-            onTap: () {
-              setState(() {
-                isTextExpanded = !isTextExpanded;
-              });
-            },
-            child: Text(
-              isTextExpanded ? S.of(context).readLess : S.of(context).readMore,
-              style: AppTextStyle(context).bodyTextSmall.copyWith(
-                    color: colors(context).primaryColor,
-                    decoration: TextDecoration.underline,
-                    decorationColor: colors(context).primaryColor,
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w400
-                  ),
-            ),
-          ),
           Gap(8.h),
           _buildReviewAndSoldCount(context: context),
           Gap(12.h),

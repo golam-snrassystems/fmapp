@@ -11,8 +11,12 @@ AppBar mainAppbar(
   Color? leadingCircleColor,
   Color? backgroundColor,
   Function()? onBack,
+  double? elevation,
 }) {
   return AppBar(
+    elevation: elevation,
+    scrolledUnderElevation: 0,
+    surfaceTintColor: Colors.transparent,
     automaticallyImplyLeading: false,
     backgroundColor: backgroundColor,
     leading: showLeading

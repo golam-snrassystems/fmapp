@@ -17,6 +17,7 @@ import 'package:fishmongers/routes.dart';
 import 'package:fishmongers/utils/global_function.dart';
 import 'package:fishmongers/utils/notification_handler.dart';
 import 'package:fishmongers/views/common/splash/layouts/splash_layout.dart';
+import 'package:fishmongers/views/common/onboarding/onboarding_view.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 void main() async {
@@ -120,7 +121,7 @@ class MyApp extends StatelessWidget {
                   supportedLocales: S.delegate.supportedLocales,
                   theme: getAppTheme(context: context, isDarkTheme: isDark),
                   onGenerateRoute: generatedRoutes,
-                  initialRoute: Routes.splash,
+                  home: OnboardingView(),
                   // Global SafeArea wrapper to prevent content from going under system UI
                   builder: (context, child) {
                     return SafeArea(

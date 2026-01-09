@@ -155,6 +155,67 @@ class SearchService {
     }
   }
 
+  /// Real-time search across all deliverable variants
+  Future<Map<String, dynamic>> searchVariants({
+    required String query,
+    int page = 1,
+    int perPage = 50,
+  }) async {
+    try {
+      print('🔍 Searching all variants with query: "$query"');
+      
+      final queryParams = <String, dynamic>{
+        'query': query,
+        'page': page,
+        'per_page': perPage,
+      };
+
+      // Get user's location for delivery radius filtering
+      try {
+        var addressToUse = await _hiveService.getSelectedLocationAddress();
+        addressToUse ??= await _hiveService.getDefaultAddress();
+
+        if (addressToUse != null &&
+            addressToUse.latitude != null &&
+            addressToUse.latitude!.isNotEmpty &&
+            addressToUse.longitude != null &&
+            addressToUse.longitude!.isNotEmpty) {
+          queryParams['latitude'] = addressToUse.latitude;
+          queryParams['longitude'] = addressToUse.longitude;
+        }
+      } catch (addressError) {
+        print('⚠️ Error getting address for search: $addressError');
+      }
+
+      final response = await _apiClient.get(
+        AppConstants.search,
+        query: queryParams,
+      );
+
+      if (response.statusCode == 200 && response.data['message'] != null) {
+        final data = response.data['data'];
+
+        final List<ProductVariant> variants =
+            (data['variants'] as List? ?? [])
+                .map((json) => ProductVariant.fromMap(json))
+                .toList();
+
+        return {
+          'variants': variants,
+          'total': data['total'] ?? 0,
+          'current_page': data['current_page'] ?? 1,
+          'per_page': data['per_page'] ?? 50,
+          'last_page': data['last_page'] ?? 1,
+        };
+      } else {
+        throw Exception(
+            response.data['message'] ?? 'Failed to search variants');
+      }
+    } catch (e) {
+      throw Exception('Failed to search variants: $e');
+    }
+  }
+
   /// Clear user's search history
   Future<bool> clearSearchHistory() async {
     try {

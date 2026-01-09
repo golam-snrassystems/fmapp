@@ -54,6 +54,24 @@ class ProductService implements ProductProviderBase {
         await ref.read(apiClientProvider).get(AppConstants.getFavoriteProducts);
     return response;
   }
+
+  @override
+  Future<Response> getProductVariantsByParent({
+    required int productId,
+    double? latitude,
+    double? longitude,
+  }) async {
+    final Map<String, dynamic> queryParams = {'product_id': productId};
+    
+    if (latitude != null) queryParams['latitude'] = latitude.toString();
+    if (longitude != null) queryParams['longitude'] = longitude.toString();
+    
+    final response = await ref.read(apiClientProvider).get(
+      AppConstants.getProductVariantsByParent,
+      query: queryParams,
+    );
+    return response;
+  }
 }
 
 final productServiceProvider = Provider((ref) => ProductService(ref));

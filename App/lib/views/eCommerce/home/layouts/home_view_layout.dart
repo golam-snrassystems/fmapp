@@ -61,7 +61,6 @@ class _EcommerceHomeViewLayoutState
   final TextEditingController productSearchController = TextEditingController();
   PageController pageController = PageController();
   final ScrollController scrollController = ScrollController();
-  final ScrollController categoryScrollController = ScrollController();
   bool isLocationHeaderHovered = false;
   Timer? _autoRefreshTimer;
 
@@ -380,7 +379,6 @@ class _EcommerceHomeViewLayoutState
   void dispose() {
     _autoRefreshTimer?.cancel();
     if (mounted) scrollController.dispose();
-    categoryScrollController.dispose();
     pageController.dispose();
     super.dispose();
   }
@@ -526,10 +524,9 @@ class _EcommerceHomeViewLayoutState
                               
                               _buildCategoriesWidget(
                                   context, dashboardData.categories),
-                              Gap(10.h),
-                              // _buildScrollingContainers(),
-                              _buildPopularProductWidget(
-                                  context, dashboardData.popularProducts),
+                              // Deal of the day section commented out
+                              // _buildPopularProductWidget(
+                              //     context, dashboardData.popularProducts),
                               
                               // Special Category Sections
                               if (dashboardData.specialCategories != null &&
@@ -602,7 +599,7 @@ class _EcommerceHomeViewLayoutState
               crossAxisCount: _calculateCrossAxisCount(context),
               crossAxisSpacing: 16.w,
               mainAxisSpacing: 16.w,
-              mainAxisExtent: 264.h,
+              mainAxisExtent: 250.h,
             ),
             itemCount: products.length,
             itemBuilder: (context, index) => PopularProductCard(
@@ -610,9 +607,9 @@ class _EcommerceHomeViewLayoutState
                   paddingRight: 0,
                   variant: products[index],
                   onTap: () => context.nav.pushNamed(
-                    Routes.getProductDetailsRouteName(
+                    Routes.getVariantSelectionWithScrollRouteName(
                         AppConstants.appServiceName),
-                    arguments: products[index].id,
+                    arguments: [products[index].productId, products[index].id],
                   ),
                 )
             // ProductCard(
@@ -647,110 +644,74 @@ class _EcommerceHomeViewLayoutState
   Widget _buildCategoriesWidget(
       BuildContext context, List<cat.Category> categories) {
     bool isDark = isDarkMode();
+    
+    // Fixed to 4 columns as requested
+    final screenWidth = MediaQuery.of(context).size.width;
+    final columnCount = 4;
 
-    return SizedBox(
-      height: 140.h,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                S.of(context).categories,
-                style: AppTextStyle(context).subTitle,
-              ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16.w).copyWith(top: 8.h),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              S.of(context).categories,
+              style: AppTextStyle(context).subTitle,
             ),
           ),
-          Expanded(
-            child: ListView.builder(
-              controller: categoryScrollController,
-              padding: EdgeInsets.symmetric(horizontal: 16.w),
-              itemCount: categories.length,
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              itemBuilder: (BuildContext context, int index) {
-                final category = categories[index];
-                return SizedBox(
-                  // height: 200,
-                  width: 100,
-                  child: CategoryCard(
-                    maxLines: 1,
-                    category: category,
-                    padding: EdgeInsets.zero,
-                    onTap: () {
-                      if (category.subCategories.isNotEmpty) {
-                        showModalBottomSheet(
-                          context: context,
-                          builder: (context) => SubCategoriesBottomSheet(
-                            category: category,
-                          ),
-                        );
-                      } else {
-                        GlobalFunction.navigatorKey.currentContext!.nav
-                            .pushNamed(
-                          Routes.getProductsViewRouteName(
-                            AppConstants.appServiceName,
-                          ),
-                          arguments: [
-                            category.id,
-                            category.name,
-                            null,
-                            null,
-                            null,
-                            category.subCategories,
-                          ],
-                        );
-                      }
-                    },
-                  ),
-                );
-              },
-            ),
+        ),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16.w),
+          child: Wrap(
+            spacing: 8.w,
+            runSpacing: 8.h,
+            children: categories.map((category) {
+              // Calculate width based on column count to maintain approx size but in a Wrap
+              // Subtract padding and spacing from total width
+              // total horizontal padding = 16.w * 2 = 32.w
+              // spacing = 8.w * (columnCount - 1)
+              final itemWidth = (screenWidth - 32.w - (8.w * (columnCount - 1))) / columnCount;
+              
+              return SizedBox(
+                width: itemWidth,
+                child: CategoryCard(
+                  maxLines: 2,
+                  category: category,
+                  padding: EdgeInsets.zero,
+                  onTap: () {
+                    if (category.subCategories.isNotEmpty) {
+                      showModalBottomSheet(
+                        context: context,
+                        builder: (context) => SubCategoriesBottomSheet(
+                          category: category,
+                        ),
+                      );
+                    } else {
+                      GlobalFunction.navigatorKey.currentContext!.nav
+                          .pushNamed(
+                        Routes.getProductsViewRouteName(
+                          AppConstants.appServiceName,
+                        ),
+                        arguments: [
+                          category.id,
+                          category.name,
+                          null,
+                          null,
+                          null,
+                          category.subCategories,
+                        ],
+                      );
+                    }
+                  },
+                ),
+              );
+            }).toList(),
           ),
-          // SingleChildScrollView(
-          //   scrollDirection: Axis.horizontal,
-          //   child: Row(
-          //     children: [
-          //       Gap(10.w),
-          //       ...categories.map(
-          //         (category) => CategoryCard(
-          //           category: category,
-          //           onTap: () {
-          //             if (category.subCategories.isNotEmpty) {
-          //               showModalBottomSheet(
-          //                 context: context,
-          //                 builder: (context) => SubCategoriesBottomSheet(
-          //                   category: category,
-          //                 ),
-          //               );
-          //             } else {
-          //               GlobalFunction.navigatorKey.currentContext!.nav
-          //                   .pushNamed(
-          //                 Routes.getProductsViewRouteName(
-          //                   AppConstants.appServiceName,
-          //                 ),
-          //                 arguments: [
-          //                   category.id,
-          //                   category.name,
-          //                   null,
-          //                   null,
-          //                   null,
-          //                   category.subCategories,
-          //                 ],
-          //               );
-          //             }
-          //           },
-          //         ),
-          //       ),
-          //       Gap(10.w),
-          //     ],
-          //   ),
-          // ),
-          // Gap(10.h),
-        ],
-      ),
+        ),
+        Gap(20.h),
+      ],
     );
   }
 
@@ -761,7 +722,7 @@ class _EcommerceHomeViewLayoutState
       child: Column(
         children: [
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.h).copyWith(right: 4.w),
+            padding: EdgeInsets.symmetric(horizontal: 16.h).copyWith(right: 4.w, top: 4.h),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -789,9 +750,9 @@ class _EcommerceHomeViewLayoutState
               itemBuilder: (context, index) => PopularProductCard(
                 variant: products[index],
                 onTap: () => context.nav.pushNamed(
-                  Routes.getProductDetailsRouteName(
+                  Routes.getVariantSelectionWithScrollRouteName(
                       AppConstants.appServiceName),
-                  arguments: products[index].id,
+                  arguments: [products[index].productId, products[index].id],
                 ),
               ),
             ),
@@ -975,17 +936,16 @@ class _EcommerceHomeViewLayoutState
   Widget _buildDeliveryWindowBanner(BuildContext context) {
     return Consumer(
       builder: (context, ref, _) {
-        // Get delivery window from first popular product (they all have same window)
+        // Get delivery window from dashboard (backend calculated with 90min buffer)
         final dashboard = ref.watch(dashboardControllerProvider).value;
-        final deliveryWindow = dashboard?.popularProducts.firstOrNull?.deliveryWindow;
+        final deliveryWindow = dashboard?.deliveryWindow;
         
         if (deliveryWindow == null) {
           return const SizedBox.shrink();
         }
         
-        // final dayText = deliveryWindow.isTomorrow ? 'Tomorrow' : 'Today';
-        // final fullText = 'Delivery $dayText — ${deliveryWindow.name} (${deliveryWindow.timeRange})';
-        // final fullText = 'Delivery — ${deliveryWindow.name}';
+        // Use exact name and time range from backend
+        // Format: Name (StartTime - EndTime)
         final fullText = '${deliveryWindow.name} (${deliveryWindow.timeRange})';
         
         return Container(

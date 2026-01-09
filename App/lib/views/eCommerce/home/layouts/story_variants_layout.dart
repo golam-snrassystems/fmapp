@@ -35,9 +35,9 @@ class StoryVariantsLayout extends StatelessWidget {
             variant: variant,
             onTap: () {
                context.nav.pushNamed(
-                Routes.getProductDetailsRouteName(
+                Routes.getVariantSelectionWithScrollRouteName(
                     AppConstants.appServiceName),
-                arguments: variant.id, 
+                arguments: [variant.productId, variant.id], 
               );
             },
             hideCartButton: true,

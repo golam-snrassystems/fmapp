@@ -3,9 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:carousel_slider/carousel_slider.dart'; // Added
 import 'package:fishmongers/config/app_text_style.dart';
 import 'package:fishmongers/controllers/eCommerce/blog/blog_controller.dart';
 import 'package:fishmongers/utils/is_dark_mode.dart';
+import 'package:fishmongers/config/theme.dart'; // Added for colors
+
+
 
 class BlogsSection extends ConsumerWidget {
   const BlogsSection({super.key});
@@ -37,7 +41,7 @@ class BlogsSection extends ConsumerWidget {
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 20.w),
                     child: Text(
-                      'Blogs',
+                      'Freshness Stories',
                       style: AppTextStyle(context).title.copyWith(
                         fontSize: 18.sp,
                         fontWeight: FontWeight.w600,
@@ -45,26 +49,32 @@ class BlogsSection extends ConsumerWidget {
                     ),
                   ),
                   SizedBox(height: 16.h),
-                  SizedBox(
-                    height: 200.h,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      padding: EdgeInsets.symmetric(horizontal: 20.w),
-                      itemCount: blogs.length,
-                      itemBuilder: (context, index) {
-                        final blog = blogs[index];
-                        return _buildBlogCard(
-                          context,
-                          blog.title,
-                          blog.description,
-                          blog.imageUrl ?? '',
-                          blog.externalUrl,
-                          isDark,
-                          isLast: index == blogs.length - 1,
-                        );
-                      },
+                  CarouselSlider.builder(
+                    itemCount: blogs.length,
+                    itemBuilder: (context, index, realIndex) {
+                      final blog = blogs[index];
+                      return _buildBlogCard(
+                        context,
+                        blog.title,
+                        blog.description,
+                        blog.imageUrl ?? '',
+                        blog.externalUrl,
+                        isDark,
+                      );
+                    },
+                    options: CarouselOptions(
+                      aspectRatio: 2.0,
+                      // height: 280.h,
+                      viewportFraction: 0.9, // Wider than banners (0.8)
+                      enableInfiniteScroll: true,
+                      autoPlay: true,
+                      autoPlayInterval: const Duration(seconds: 4),
+                      enlargeCenterPage: true,
+                      enlargeFactor: 0.2, // Subtle zoom effect
+
                     ),
                   ),
+
                 ],
               ),
             );
@@ -97,14 +107,13 @@ class BlogsSection extends ConsumerWidget {
     String description,
     String imageUrl,
     String url,
-    bool isDark, {
-    bool isLast = false,
-  }) {
+    bool isDark,
+  ) {
     return GestureDetector(
       onTap: () => _launchUrl(url),
       child: Container(
-        width: 280.w,
-        margin: EdgeInsets.only(right: isLast ? 0 : 16.w),
+        width: double.infinity, // Fill the carousel item width
+        margin: EdgeInsets.symmetric(horizontal: 4.w), // Small gap between items
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12.r),
           boxShadow: [
@@ -124,7 +133,7 @@ class BlogsSection extends ConsumerWidget {
               imageUrl.isNotEmpty
                   ? Image.network(
                       imageUrl,
-                      fit: BoxFit.cover,
+                      fit: BoxFit.contain,
                       errorBuilder: (context, error, stackTrace) {
                         return Container(
                           color: isDark ? Colors.grey[800] : Colors.grey[200],
@@ -145,6 +154,7 @@ class BlogsSection extends ConsumerWidget {
                       ),
                     ),
               // Gradient overlay
+              // Gradient overlay
               Container(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -152,7 +162,7 @@ class BlogsSection extends ConsumerWidget {
                     end: Alignment.bottomCenter,
                     colors: [
                       Colors.transparent,
-                      Colors.black.withValues(alpha: 0.7),
+                      Colors.black.withValues(alpha: 0.8), // Darker for better text readability
                     ],
                   ),
                 ),
@@ -169,7 +179,7 @@ class BlogsSection extends ConsumerWidget {
                       style: AppTextStyle(context).bodyText.copyWith(
                         color: Colors.white,
                         fontWeight: FontWeight.w700,
-                        fontSize: 16.sp,
+                        fontSize: 18.sp, // Slightly larger font
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -179,12 +189,12 @@ class BlogsSection extends ConsumerWidget {
                       description,
                       style: AppTextStyle(context).bodyTextSmall.copyWith(
                         color: Colors.white.withValues(alpha: 0.9),
-                        fontSize: 13.sp,
+                        fontSize: 14.sp,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    Gap(8.h),
+                    Gap(12.h),
                     Row(
                       children: [
                         Text(

@@ -292,8 +292,8 @@ class _CategorySectionState extends ConsumerState<CategorySection> {
               hideCartButton: true, // Hide cart button in category page
               onTap: () {
                 context.nav.pushNamed(
-                  Routes.getProductDetailsRouteName(AppConstants.appServiceName),
-                  arguments: variants[index].id,
+                  Routes.getVariantSelectionWithScrollRouteName(AppConstants.appServiceName),
+                  arguments: [variants[index].productId, variants[index].id],
                 );
               },
             ),

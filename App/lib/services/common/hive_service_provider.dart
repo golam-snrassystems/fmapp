@@ -20,17 +20,23 @@ class HiveService {
 
   Future setPrimaryColor({required String color}) async {
     final appSettingsBox = Hive.box(AppConstants.appSettingsBox);
-    appSettingsBox.put(AppConstants.primaryColor, color);
+    if (appSettingsBox.get(AppConstants.primaryColor) != color) {
+      appSettingsBox.put(AppConstants.primaryColor, color);
+    }
   }
 
   Future setAppLogo({required String logo}) async {
     final appSettingsBox = Hive.box(AppConstants.appSettingsBox);
-    appSettingsBox.put(AppConstants.appLogo, logo);
+    if (appSettingsBox.get(AppConstants.appLogo) != logo) {
+      appSettingsBox.put(AppConstants.appLogo, logo);
+    }
   }
 
   Future setAppName({required String name}) async {
     final appSettingsBox = Hive.box(AppConstants.appSettingsBox);
-    appSettingsBox.put(AppConstants.appName, name);
+    if (appSettingsBox.get(AppConstants.appName) != name) {
+      appSettingsBox.put(AppConstants.appName, name);
+    }
   }
 
   Future setAppTheme({required bool isDarkTheme}) async {
@@ -40,7 +46,9 @@ class HiveService {
 
   Future setSplashLogo({required String splashLogo}) async {
     final appSettingsBox = Hive.box(AppConstants.appSettingsBox);
-    appSettingsBox.put(AppConstants.splashLogo, splashLogo);
+    if (appSettingsBox.get(AppConstants.splashLogo) != splashLogo) {
+      appSettingsBox.put(AppConstants.splashLogo, splashLogo);
+    }
   }
 
   // save access token

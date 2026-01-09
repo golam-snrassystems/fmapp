@@ -87,7 +87,7 @@ class _CategoryPageLayoutState extends ConsumerState<CategoryPageLayout> {
             return RefreshIndicator(
               onRefresh: _refreshData,
               child: ListView.builder(
-                padding: EdgeInsets.symmetric(vertical: 16.h),
+                padding: EdgeInsets.only(top: 16.h, bottom: 100.h), // Added bottom padding
                 itemCount: categories.length,
                 itemBuilder: (context, index) {
                   return CategorySection(

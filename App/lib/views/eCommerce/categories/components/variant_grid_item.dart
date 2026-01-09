@@ -67,9 +67,10 @@ class _VariantGridItemState extends ConsumerState<VariantGridItem> {
   }
 
   void _navigateToDetails() {
+    // Navigate to parent product variants selection page with auto-scroll to this variant
     GlobalFunction.navigatorKey.currentContext!.nav.pushNamed(
-      Routes.getProductDetailsRouteName(AppConstants.appServiceName),
-      arguments: widget.variant.id,
+      Routes.getVariantSelectionWithScrollRouteName(AppConstants.appServiceName),
+      arguments: [widget.variant.productId, widget.variant.id],
     );
   }
 
