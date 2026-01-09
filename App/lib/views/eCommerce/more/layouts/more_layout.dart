@@ -175,21 +175,38 @@ class _EcommerceMoreLayoutState extends ConsumerState<EcommerceMoreLayout> {
                             //     ),
                             //   ),
                             // ),
-                            Visibility(
-                              visible: ref
-                                  .read(hiveServiceProvider)
-                                  .userIsLoggedIn(),
-                              child: Padding(
-                                padding: EdgeInsets.only(top: 8.h),
-                                child: _buildProfileItem(
-                                  context: context,
-                                  icon: Assets.svg.support,
-                                  text: S.of(context).support,
-                                  onTap: () {
-                                    context.nav.pushNamed(Routes.supportView);
-                                  },
-                                ),
-                              ),
+                            ValueListenableBuilder(
+                              valueListenable:
+                                  Hive.box(AppConstants.userBox).listenable(),
+                              builder: (context, box, _) {
+                                final userData =
+                                    box.get(AppConstants.userData);
+                                bool hasValidEmail = false;
+                                if (userData != null) {
+                                  final user = User.fromMap(
+                                      userData.cast<String, dynamic>());
+                                  hasValidEmail = GlobalFunction.isEmailValid(
+                                      user.email ?? '');
+                                }
+                                return Visibility(
+                                  visible: ref
+                                          .read(hiveServiceProvider)
+                                          .userIsLoggedIn() &&
+                                      hasValidEmail,
+                                  child: Padding(
+                                    padding: EdgeInsets.only(top: 8.h),
+                                    child: _buildProfileItem(
+                                      context: context,
+                                      icon: Assets.svg.support,
+                                      text: S.of(context).support,
+                                      onTap: () {
+                                        context.nav
+                                            .pushNamed(Routes.supportView);
+                                      },
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
 
                             Visibility(

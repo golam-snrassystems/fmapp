@@ -105,20 +105,24 @@ class GlobalFunction {
     return null;
   }
 
+  static bool isEmailValid(String email) {
+    if (email.isEmpty) return false;
+    final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+    return emailRegex.hasMatch(email);
+  }
+
   static String? emailValidator({
     required String value,
     required String hintText,
     required BuildContext context,
     bool isRequired = true,
   }) {
-    final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-
     if (value.isEmpty) {
       if (isRequired) {
         return errorText(fieldName: hintText, context: context);
       }
       return null; // Email is optional, empty is okay
-    } else if (!emailRegex.hasMatch(value)) {
+    } else if (!isEmailValid(value)) {
       return 'Please enter a valid $hintText';
     }
     return null;

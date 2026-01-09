@@ -311,7 +311,13 @@ class _ProfileLayoutState extends ConsumerState<ProfileLayout> {
                                       textInputType: TextInputType.text,
                                       controller: emailController,
                                       textInputAction: TextInputAction.next,
-                                      validator: (value) => null,
+                                      validator: (value) =>
+                                          GlobalFunction.emailValidator(
+                                        value: value ?? '',
+                                        hintText: 'Email',
+                                        context: context,
+                                        isRequired: false,
+                                      ),
                                     ),
                                     isUserVerified == true &&
                                             registerOtpType == 'email'
