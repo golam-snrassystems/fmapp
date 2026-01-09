@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
+import 'dart:math';
 
 import '../../../../config/app_constants.dart';
 import '../../../../utils/global_function.dart';
@@ -30,11 +31,16 @@ class _SpecialCategorySectionState
     extends ConsumerState<SpecialCategorySection> {
   @override
   Widget build(BuildContext context) {
-    final variants = widget.specialCategory.variants;
+    final allVariants = widget.specialCategory.variants;
 
-    if (variants.isEmpty) {
+    if (allVariants.isEmpty) {
       return const SizedBox.shrink();
     }
+
+    // Get 10 random items or all if less than 10
+    final displayVariants = allVariants.length <= 10
+        ? allVariants
+        : (allVariants.toList()..shuffle(Random())).take(10).toList();
 
     return Container(
       decoration: BoxDecoration(color: GlobalFunction.getContainerColor()),
@@ -59,6 +65,31 @@ class _SpecialCategorySectionState
                         ),
                   ),
                 ),
+                TextButton(
+                  onPressed: () => context.nav.pushNamed(
+                    Routes.getSpecialCategoryViewAllRouteName(
+                        AppConstants.appServiceName),
+                    arguments: widget.specialCategory,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'View All',
+                        style: AppTextStyle(context).bodyText.copyWith(
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w600,
+                              color: EcommerceAppColor.primary,
+                            ),
+                      ),
+                      Icon(
+                        Icons.chevron_right,
+                        size: 18.sp,
+                        color: EcommerceAppColor.primary,
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -67,13 +98,13 @@ class _SpecialCategorySectionState
             child: ListView.builder(
               padding: EdgeInsets.only(left: 16.w, top: 4, bottom: 4),
               scrollDirection: Axis.horizontal,
-              itemCount: variants.length,
+              itemCount: displayVariants.length,
               itemBuilder: (context, index) => PopularProductCard(
-                variant: variants[index],
+                variant: displayVariants[index],
                 onTap: () => context.nav.pushNamed(
                   Routes.getVariantSelectionWithScrollRouteName(
                       AppConstants.appServiceName),
-                  arguments: [variants[index].productId, variants[index].id],
+                  arguments: [displayVariants[index].productId, displayVariants[index].id],
                 ),
               ),
             ),

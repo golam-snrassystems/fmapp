@@ -170,19 +170,36 @@ class _EcommerceHomeViewLayoutState
         }
       }
       
-      // Clear and refresh all data
+      // Refresh data only if needed
       if (!mounted) return; // Check before ref usage
-      ref.read(shopControllerProvider.notifier).clearShops();
-      ref.invalidate(dashboardControllerProvider);
-      ref.invalidate(flashSalesListControllerProvider);
       
-      // Fetch fresh data
-      ref.read(flashSalesListControllerProvider.notifier).getFlashSalesList();
-      ref.read(shopControllerProvider.notifier).getShops(
-            page: 1,
-            perPage: 10,
-            isPagination: false,
-          );
+      final dashboardState = ref.read(dashboardControllerProvider);
+      final hasData = dashboardState.hasValue;
+      
+      // Only invalidate and fetch if we don't have data yet (first load)
+      if (!hasData) {
+        ref.read(shopControllerProvider.notifier).clearShops();
+        ref.invalidate(dashboardControllerProvider);
+        ref.invalidate(flashSalesListControllerProvider);
+        
+        // Fetch fresh data
+        ref.read(flashSalesListControllerProvider.notifier).getFlashSalesList();
+        ref.read(shopControllerProvider.notifier).getShops(
+              page: 1,
+              perPage: 10,
+              isPagination: false,
+            );
+      } else {
+        // We have cached data, just refresh shops if needed
+        final shops = ref.read(shopControllerProvider.notifier).shops;
+        if (shops.isEmpty) {
+          ref.read(shopControllerProvider.notifier).getShops(
+                page: 1,
+                perPage: 10,
+                isPagination: false,
+              );
+        }
+      }
       
       // Show location dialog for guest users or authenticated users without location
       _checkAndShowLocationDialog();
@@ -358,15 +375,14 @@ class _EcommerceHomeViewLayoutState
     }
   }
 
-  /// Refresh dashboard data (uses cached data for fast response)
+  /// Refresh dashboard data (keeps previous data visible)
   void _refreshDashboard({bool silentRefresh = false}) {
     if (!mounted) return;
     
-    // Invalidate providers to trigger refresh (will use cached data from backend)
-    ref.invalidate(dashboardControllerProvider);
-    ref.invalidate(flashSalesListControllerProvider);
+    // Refresh with previous data visible
+    ref.read(dashboardControllerProvider.notifier)
+        .getDashboardData(keepPreviousData: true);
     
-    // Fetch data (backend will return cached results if available)
     ref.read(flashSalesListControllerProvider.notifier).getFlashSalesList();
     ref.read(shopControllerProvider.notifier).getShops(
       page: 1,
@@ -479,15 +495,11 @@ class _EcommerceHomeViewLayoutState
                   
                   return RefreshIndicator(
                     onRefresh: () async {
-                      // Clear shops and invalidate all data
-                      ref.read(shopControllerProvider.notifier).clearShops();
-                      ref.invalidate(dashboardControllerProvider);
-                      ref.invalidate(shopControllerProvider);
-                      ref.invalidate(flashSalesListControllerProvider);
+                      // Use keepPreviousData to show smooth refresh
+                      await ref.read(dashboardControllerProvider.notifier)
+                          .getDashboardData(keepPreviousData: true);
                       
-                      await Future.delayed(const Duration(milliseconds: 100));
-                      
-                      // Fetch fresh data
+                      // Refresh other data
                       ref.read(flashSalesListControllerProvider.notifier).getFlashSalesList();
                       ref.read(shopControllerProvider.notifier).getShops(
                             page: 1,

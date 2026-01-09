@@ -51,6 +51,8 @@ import 'package:fishmongers/views/grocery/home/home_view.dart';
 import 'package:fishmongers/views/pharmacy/dashboard/dashboard_view.dart';
 import 'package:fishmongers/views/pharmacy/home/home_view.dart';
 import 'package:fishmongers/views/eCommerce/products/variant_selection_with_scroll_view.dart';
+import 'package:fishmongers/views/eCommerce/special_category/special_category_view_all.dart';
+import 'package:fishmongers/models/eCommerce/dashboard/special_category.dart';
 
 import 'views/common/currency/currency_view.dart';
 
@@ -101,6 +103,7 @@ class Routes {
   static const String flashSaleDetails = '/flashSaleDetails';
   static const String storyVariants = '/storyVariants'; // Added
   static const String variantSelectionWithScroll = '/variantSelectionWithScroll'; // Auto-scroll to selected variant
+  static const String specialCategoryViewAll = '/specialCategoryViewAll'; // View all special category items
 
   static String getCoreRouteName(String service) {
     return '$service$core';
@@ -192,6 +195,10 @@ class Routes {
 
   static String getVariantSelectionWithScrollRouteName(String service) {
     return '$service$variantSelectionWithScroll';
+  }
+
+  static String getSpecialCategoryViewAllRouteName(String service) {
+   return '$service$specialCategoryViewAll';
   }
 }
 
@@ -775,6 +782,13 @@ Route generatedRoutes(RouteSettings settings) {
     final Widget view = VariantSelectionWithScrollView(
       parentProductId: parentProductId,
       selectedVariantId: selectedVariantId,
+    );
+    return go(view, settings);
+  } else if (serviceName != null &&
+      settings.name == Routes.getSpecialCategoryViewAllRouteName(serviceName)) {
+    final SpecialCategory specialCategory = settings.arguments as SpecialCategory;
+    final Widget view = SpecialCategoryViewAllView(
+      specialCategory: specialCategory,
     );
     return go(view, settings);
   } else {

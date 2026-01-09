@@ -187,28 +187,7 @@ class _ProfileLayoutState extends ConsumerState<ProfileLayout> {
                                           );
                                         },
                                       ),
-                                      Positioned(
-                                        bottom: 5,
-                                        right: 0,
-                                        child: GestureDetector(
-                                          onTap: () {
-                                            GlobalFunction.pickImageFromGallery(
-                                                ref: ref);
-                                          },
-                                          child: CircleAvatar(
-                                            radius: 16.r,
-                                            backgroundColor:
-                                                colors(context).primaryColor,
-                                            child: Center(
-                                              child: Icon(
-                                                Icons.photo_camera,
-                                                color: GlobalFunction
-                                                    .getContainerColor(),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
+
                                     ],
                                   ),
                                 ),

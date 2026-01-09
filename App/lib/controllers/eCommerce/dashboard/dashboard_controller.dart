@@ -7,6 +7,7 @@ import 'package:fishmongers/utils/request_handler.dart';
 
 final dashboardControllerProvider =
     StateNotifierProvider<DashboardController, AsyncValue<Dashboard>>((ref) {
+  ref.keepAlive(); // Prevent disposal when navigating away
   final controller = DashboardController(ref);
   controller.getDashboardData();
   return controller;
@@ -16,7 +17,15 @@ class DashboardController extends StateNotifier<AsyncValue<Dashboard>> {
   final Ref ref;
   DashboardController(this.ref) : super(const AsyncLoading());
 
-  Future<void> getDashboardData() async {
+  Future<void> getDashboardData({bool keepPreviousData = false}) async {
+    // If we have previous data and want to keep it, set loading state with previous data
+    if (keepPreviousData && state.hasValue) {
+      state = AsyncLoading<Dashboard>().copyWithPrevious(state);
+    } else if (!keepPreviousData) {
+      state = const AsyncLoading();
+    }
+    // If keepPreviousData is true but no previous data exists, keep current state
+
     try {
       final response =
           await ref.read(dashboardServiceProvider).getDashboardData();
@@ -26,10 +35,18 @@ class DashboardController extends StateNotifier<AsyncValue<Dashboard>> {
       debugPrint('❌ Dashboard error: $error');
       debugPrint('Stack trace: $stackTrace');
 
-      state = AsyncError(
-        error is DioException ? ApiInterceptors.handleError(error) : error,
-        stackTrace,
-      );
+      // Keep previous data on error if available
+      if (state.hasValue) {
+        state = AsyncError<Dashboard>(
+          error is DioException ? ApiInterceptors.handleError(error) : error,
+          stackTrace,
+        ).copyWithPrevious(state);
+      } else {
+        state = AsyncError<Dashboard>(
+          error is DioException ? ApiInterceptors.handleError(error) : error,
+          stackTrace,
+        );
+      }
     }
   }
 }
