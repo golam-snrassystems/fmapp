@@ -96,13 +96,22 @@ class SupportController extends StateNotifier<bool> {
     this.ref,
   ) : super(false);
 
-  Future<void> support(
-      {required String subject, required String message}) async {
+  Future<void> support({
+    required String subject,
+    required String message,
+    String? name,
+    String? email,
+    String? phone,
+  }) async {
     try {
       state = true;
-      final response = await ref
-          .read(otherServiceProvider)
-          .support(subject: subject, message: message);
+      final response = await ref.read(otherServiceProvider).support(
+            subject: subject,
+            message: message,
+            name: name,
+            email: email,
+            phone: phone,
+          );
       GlobalFunction.showCustomSnackbar(
           message: response.data['message'], isSuccess: true);
       state = false;

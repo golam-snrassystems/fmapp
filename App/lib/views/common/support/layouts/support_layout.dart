@@ -8,6 +8,7 @@ import 'package:fishmongers/components/ecommerce/custom_text_field.dart';
 import 'package:fishmongers/config/app_text_style.dart';
 import 'package:fishmongers/config/theme.dart';
 import 'package:fishmongers/controllers/common/other_controller.dart';
+import 'package:fishmongers/services/common/hive_service_provider.dart';
 import 'package:fishmongers/gen/assets.gen.dart';
 import 'package:fishmongers/generated/l10n.dart';
 import 'package:fishmongers/utils/global_function.dart';
@@ -117,13 +118,30 @@ class SupportLayout extends StatelessWidget {
                     )
                   : CustomButton(
                       buttonText: S.of(context).send,
-                      onPressed: () {
+                      onPressed: () async {
                         if (_formKey.currentState!.validate()) {
+                          // Get user info from Hive storage if authenticated
+                          String? userName;
+                          String? userEmail;
+                          String? userPhone;
+                          
+                          if (ref.read(hiveServiceProvider).userIsLoggedIn()) {
+                            final user = await ref.read(hiveServiceProvider).getUserInfo();
+                            if (user != null) {
+                              userName = user.name;
+                              userEmail = user.email;
+                              userPhone = user.phone;
+                            }
+                          }
+
                           ref
                               .read(supportControllerProvider.notifier)
                               .support(
                                 subject: subjectController.text,
                                 message: messageController.text,
+                                name: userName,
+                                email: userEmail,
+                                phone: userPhone,
                               )
                               .then((value) {
                             subjectController.clear();

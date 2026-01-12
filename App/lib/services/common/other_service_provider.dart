@@ -22,11 +22,20 @@ class OtherServiceProvider implements OtherProviderBase {
   }
 
   @override
-  Future<Response> support({required String subject, required String message}) {
+  Future<Response> support({
+    required String subject,
+    required String message,
+    String? name,
+    String? email,
+    String? phone,
+  }) {
     final respnse =
         ref.read(apiClientProvider).post(AppConstants.support, data: {
       'subject': subject,
       'message': message,
+      if (name != null) 'name': name,
+      if (email != null) 'email': email,
+      if (phone != null) 'phone': phone,
     });
     return respnse;
   }
