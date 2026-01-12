@@ -615,7 +615,18 @@ Widget handleCommonRoutes(String? routeName, RouteSettings settings) {
         webPaymentScreenAr: webPaymentScreenArg,
       );
     case Routes.supportView:
-      return const SupportView();
+      int? orderId;
+      String? orderCode;
+      if (settings.arguments != null) {
+        if (settings.arguments is List) {
+          final args = settings.arguments as List;
+          orderId = args[0] as int;
+          orderCode = args[1] as String;
+        } else {
+          orderId = settings.arguments as int;
+        }
+      }
+      return SupportView(orderId: orderId, orderCode: orderCode);
     case Routes.termsAndConditionsView:
       return const TermsAndConditionsView();
     case Routes.refundPolicyView:

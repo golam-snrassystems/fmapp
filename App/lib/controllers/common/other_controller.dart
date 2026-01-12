@@ -102,6 +102,7 @@ class SupportController extends StateNotifier<bool> {
     String? name,
     String? email,
     String? phone,
+    String? orderCode,
   }) async {
     try {
       state = true;
@@ -111,6 +112,7 @@ class SupportController extends StateNotifier<bool> {
             name: name,
             email: email,
             phone: phone,
+            orderCode: orderCode,
           );
       GlobalFunction.showCustomSnackbar(
           message: response.data['message'], isSuccess: true);

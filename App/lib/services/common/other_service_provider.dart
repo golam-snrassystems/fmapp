@@ -28,6 +28,7 @@ class OtherServiceProvider implements OtherProviderBase {
     String? name,
     String? email,
     String? phone,
+    String? orderCode,
   }) {
     final respnse =
         ref.read(apiClientProvider).post(AppConstants.support, data: {
@@ -36,6 +37,7 @@ class OtherServiceProvider implements OtherProviderBase {
       if (name != null) 'name': name,
       if (email != null) 'email': email,
       if (phone != null) 'phone': phone,
+      if (orderCode != null) 'order_code': orderCode,
     });
     return respnse;
   }

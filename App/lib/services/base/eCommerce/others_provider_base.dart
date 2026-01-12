@@ -10,6 +10,7 @@ abstract class OtherProviderBase {
     String? name,
     String? email,
     String? phone,
+    String? orderCode,
   });
   Future<Response> getContactUsinfo();
   Future<Response> getProfileinfo();

@@ -15,7 +15,9 @@ import 'package:fishmongers/utils/global_function.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class SupportLayout extends StatelessWidget {
-  const SupportLayout({super.key});
+  final int? orderId;
+  final String? orderCode;
+  const SupportLayout({super.key, this.orderId, this.orderCode});
 
   static TextEditingController subjectController = TextEditingController();
   static TextEditingController messageController = TextEditingController();
@@ -66,7 +68,35 @@ class SupportLayout extends StatelessWidget {
           Text(
             S.of(context).alwaysWithYourReach,
             style: AppTextStyle(context).bodyText.copyWith(fontSize: 14.sp),
-          )
+          ),
+          if (orderCode != null) ...[
+            Gap(12.h),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+              decoration: BoxDecoration(
+                color: colors(context).primaryColor!.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.receipt_long,
+                    size: 18.sp,
+                    color: colors(context).primaryColor,
+                  ),
+                  Gap(8.w),
+                  Text(
+                    'Order: $orderCode',
+                    style: AppTextStyle(context).bodyTextSmall.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: colors(context).primaryColor,
+                        ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -142,6 +172,7 @@ class SupportLayout extends StatelessWidget {
                                 name: userName,
                                 email: userEmail,
                                 phone: userPhone,
+                                orderCode: orderCode,
                               )
                               .then((value) {
                             subjectController.clear();

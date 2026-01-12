@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:gap/gap.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:fishmongers/components/ecommerce/loading_wrapper_widget.dart';
 import 'package:fishmongers/components/ecommerce/confirmation_dialog.dart';
 import 'package:fishmongers/components/ecommerce/custom_button.dart';
@@ -20,6 +21,7 @@ import 'package:fishmongers/controllers/eCommerce/payment/payment_controller.dar
 import 'package:fishmongers/controllers/misc/misc_controller.dart';
 import 'package:fishmongers/gen/assets.gen.dart';
 import 'package:fishmongers/generated/l10n.dart';
+import 'package:fishmongers/models/eCommerce/authentication/user.dart';
 import 'package:fishmongers/models/eCommerce/order/order_details_model.dart';
 import 'package:fishmongers/models/eCommerce/shop_message_model/shop.dart'
     as shop;
@@ -80,21 +82,12 @@ class _OrderDetailsLayoutState extends ConsumerState<OrderDetailsLayout> with Wi
       ),
       bottomNavigationBar:
           ref.watch(orderDetailsControllerProvider(widget.orderId)).when(
-                data: (orderDetails) =>
-                    orderDetails.data.order.orderStatus.toLowerCase() !=
-                                'cancelled' &&
-                            orderDetails.data.order.orderStatus.toLowerCase() !=
-                                'confirm' &&
-                            orderDetails.data.order.orderStatus.toLowerCase() !=
-                                'processing' &&
-                            orderDetails.data.order.orderStatus.toLowerCase() !=
-                                'on the way'
-                        ? _buildBottomNavigationWidget(
-                            context: context,
-                            orderId: orderDetails.data.order.id,
-                            orderStatus: orderDetails.data.order.orderStatus,
-                          )
-                        : null,
+                data: (orderDetails) => _buildBottomNavigationWidget(
+                  context: context,
+                  orderId: orderDetails.data.order.id,
+                  orderCode: orderDetails.data.order.orderCode,
+                  orderStatus: orderDetails.data.order.orderStatus,
+                ),
                 error: (error, s) => null,
                 loading: () => const SizedBox(),
               ),
@@ -363,39 +356,110 @@ class _OrderDetailsLayoutState extends ConsumerState<OrderDetailsLayout> with Wi
   Widget _buildBottomNavigationWidget(
       {required BuildContext context,
       required int orderId,
+      required String orderCode,
       required String orderStatus}) {
     return Consumer(builder: (context, ref, _) {
-      return Container(
-        padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
-        height: 86.h,
-        color: Theme.of(context).scaffoldBackgroundColor,
-        child: orderStatus.toLowerCase() == 'pending'
-            ? CustomTransparentButton(
-                buttonText: S.of(context).cancelOrder,
-                borderColor: colors(context).accentColor,
-                onTap: () {
-                  showDialog(
-                    context: context,
-                    builder: (context) => ConfirmationDialog(
-                      title: S.of(context).areYouSureWantToCancelOrder,
-                      confirmButtonText: S.of(context).confirm,
-                      isLoading: ref.watch(orderControllerProvider),
-                      onPressed: () {
-                        ref
-                            .read(orderControllerProvider.notifier)
-                            .cancelOrder(orderId: orderId)
-                            .then((response) {
-                          final data = ref
-                              .refresh(orderDetailsControllerProvider(orderId));
-                          debugPrint(data.toString());
-                          return context.nav.pop();
-                        });
+      // Check if user has valid email
+      return ValueListenableBuilder(
+        valueListenable: Hive.box(AppConstants.userBox).listenable(),
+        builder: (context, box, _) {
+          bool hasValidEmail = false;
+          final userData = box.get(AppConstants.userData);
+          
+          if (userData != null) {
+            final user = User.fromMap(userData.cast<String, dynamic>());
+            hasValidEmail = GlobalFunction.isEmailValid(user.email ?? '');
+          }
+
+          final bool isPending = orderStatus.toLowerCase() == 'pending';
+          
+          // Show bottom bar if either pending (for cancel button) or has valid email (for support)
+          if (!isPending && !hasValidEmail) {
+            return const SizedBox.shrink();
+          }
+
+          return Container(
+            padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
+            height: 86.h,
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: Row(
+              children: [
+                // Cancel Order button (only for pending orders)
+                if (isPending)
+                  Expanded(
+                    child: CustomTransparentButton(
+                      buttonText: S.of(context).cancelOrder,
+                      borderColor: colors(context).accentColor,
+                      onTap: () {
+                        showDialog(
+                          context: context,
+                          builder: (context) => ConfirmationDialog(
+                            title: S.of(context).areYouSureWantToCancelOrder,
+                            confirmButtonText: S.of(context).confirm,
+                            isLoading: ref.watch(orderControllerProvider),
+                            onPressed: () {
+                              ref
+                                  .read(orderControllerProvider.notifier)
+                                  .cancelOrder(orderId: orderId)
+                                  .then((response) {
+                                final data = ref.refresh(
+                                    orderDetailsControllerProvider(orderId));
+                                debugPrint(data.toString());
+                                return context.nav.pop();
+                              });
+                            },
+                          ),
+                        );
                       },
                     ),
-                  );
-                },
-              )
-            : const SizedBox.shrink(),
+                  ),
+                
+                // Spacer between buttons when both are visible
+                if (isPending && hasValidEmail) Gap(12.w),
+                
+                // Customer Support icon (for users with valid email)
+                if (hasValidEmail)
+                  isPending
+                      ? GestureDetector(
+                          onTap: () {
+                            context.nav.pushNamed(
+                              Routes.supportView,
+                              arguments: [orderId, orderCode],
+                            );
+                          },
+                          child: Container(
+                            padding: EdgeInsets.all(14.r),
+                            decoration: BoxDecoration(
+                              color: colors(context).primaryColor!.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(8.r),
+                              border: Border.all(
+                                color: colors(context).primaryColor!,
+                                width: 1,
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.support_agent,
+                              color: colors(context).primaryColor,
+                              size: 24.sp,
+                            ),
+                          ),
+                        )
+                      : Expanded(
+                          child: CustomButton(
+                            buttonText: 'Customer Support',
+                            buttonColor: colors(context).primaryColor,
+                            onPressed: () {
+                              context.nav.pushNamed(
+                                Routes.supportView,
+                                arguments: [orderId, orderCode],
+                              );
+                            },
+                          ),
+                        ),
+              ],
+            ),
+          );
+        },
       );
     });
   }
