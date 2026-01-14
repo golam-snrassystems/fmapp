@@ -1,0 +1,74 @@
+import 'package:dio/src/response.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:fishmongers/config/app_constants.dart';
+import 'package:fishmongers/controllers/misc/misc_controller.dart';
+import 'package:fishmongers/services/base/eCommerce/flash_sales_provider_base.dart';
+import 'package:fishmongers/services/common/hive_service_provider.dart';
+import 'package:fishmongers/utils/api_client.dart';
+
+final flashSalesServiceProvider = Provider((ref) => FlashSalesService(ref));
+
+class FlashSalesService extends FlashSalesProviderBase {
+  final Ref ref;
+  FlashSalesService(this.ref);
+
+  Map<String, dynamic> _getLocationParams() {
+    final Map<String, dynamic> queryParams = {};
+
+    try {
+      final isLoggedIn = ref.read(hiveServiceProvider).userIsLoggedIn();
+      
+      if (isLoggedIn) {
+        // Use selected location address for logged-in users
+        final selectedAddress = ref.read(selectedLocationAddress);
+        if (selectedAddress != null &&
+            selectedAddress.latitude != null &&
+            selectedAddress.latitude!.isNotEmpty &&
+            selectedAddress.longitude != null &&
+            selectedAddress.longitude!.isNotEmpty) {
+          queryParams['latitude'] = selectedAddress.latitude;
+          queryParams['longitude'] = selectedAddress.longitude;
+        }
+      } else {
+        // Use guest location
+        final box = Hive.box(AppConstants.userBox);
+        final guestLocation = box.get('guest_location');
+        
+        if (guestLocation != null && 
+            guestLocation['latitude'] != null && 
+            guestLocation['longitude'] != null) {
+          queryParams['latitude'] = guestLocation['latitude'];
+          queryParams['longitude'] = guestLocation['longitude'];
+        }
+      }
+    } catch (e) {
+      debugPrint('Error getting location for flash sales: $e');
+    }
+
+    return queryParams;
+  }
+
+  @override
+  Future<Response> getFlashSalesDetail({required int id}) async {
+    final response = await ref
+        .read(apiClientProvider)
+        .get(
+          "${AppConstants.flashSaleDetails}/$id",
+          query: _getLocationParams(),
+        );
+    return response;
+  }
+
+  @override
+  Future<Response> getFlashSalesList() async {
+    final response =
+        await ref.read(apiClientProvider).get(
+          AppConstants.flashSales,
+          query: _getLocationParams(),
+        );
+    debugPrint("responseall ${response.data["data"]}");
+    return response;
+  }
+}

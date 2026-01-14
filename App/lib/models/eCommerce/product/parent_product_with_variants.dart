@@ -1,0 +1,52 @@
+// Model for parent product wit variants data
+import 'package:fishmongers/models/eCommerce/product/product_variant.dart';
+
+class ParentProductWithVariants {
+  final ParentProductInfo product;
+  final List<ProductVariant> variants;
+  final List<ProductVariant> similarProducts;
+
+  ParentProductWithVariants({
+    required this.product,
+    required this.variants,
+    this.similarProducts = const [],
+  });
+
+  factory ParentProductWithVariants.fromMap(Map<String, dynamic> map) {
+    return ParentProductWithVariants(
+      product: ParentProductInfo.fromMap(map['product'] as Map<String, dynamic>),
+      variants: (map['variants'] as List<dynamic>)
+          .map((v) => ProductVariant.fromMap(v as Map<String, dynamic>))
+          .toList(),
+      similarProducts: (map['similar_products'] as List<dynamic>?)
+          ?.map((v) => ProductVariant.fromMap(v as Map<String, dynamic>))
+          .toList() ?? [],
+    );
+  }
+}
+
+class ParentProductInfo {
+  final int id;
+  final String name;
+  final String? thumbnail;
+  final String? shortDescription;
+  final String? description;
+
+  ParentProductInfo({
+    required this.id,
+    required this.name,
+    this.thumbnail,
+    this.shortDescription,
+    this.description,
+  });
+
+  factory ParentProductInfo.fromMap(Map<String, dynamic> map) {
+    return ParentProductInfo(
+      id: (map['id'] ?? 0).toInt(),
+      name: map['name'] ?? '',
+      thumbnail: map['thumbnail'],
+      shortDescription: map['short_description'],
+      description: map['description'],
+    );
+  }
+}
