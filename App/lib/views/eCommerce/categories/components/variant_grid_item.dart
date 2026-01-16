@@ -1,0 +1,295 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:fishmongers/config/app_color.dart';
+import 'package:fishmongers/config/app_constants.dart';
+import 'package:fishmongers/controllers/eCommerce/product/product_variant_controller.dart';
+import 'package:fishmongers/models/eCommerce/product/product_variant.dart';
+import 'package:fishmongers/routes.dart';
+import 'package:fishmongers/utils/context_less_navigation.dart';
+import 'package:fishmongers/utils/global_function.dart';
+import 'package:fishmongers/utils/is_dark_mode.dart';
+
+/// Grid item component for displaying product variants
+class VariantGridItem extends ConsumerStatefulWidget {
+  final ProductVariant variant;
+
+  const VariantGridItem({
+    super.key,
+    required this.variant,
+  });
+
+  @override
+  ConsumerState<VariantGridItem> createState() => _VariantGridItemState();
+}
+
+class _VariantGridItemState extends ConsumerState<VariantGridItem> {
+  bool _isFavorite = false;
+  bool _isTogglingFavorite = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _isFavorite = widget.variant.isFavorite ?? false;
+  }
+
+  Future<void> _toggleFavorite() async {
+    if (_isTogglingFavorite) return;
+
+    setState(() {
+      _isTogglingFavorite = true;
+    });
+
+    try {
+      await ref.read(productVariantServiceProvider).toggleFavorite(widget.variant.id);
+
+      setState(() {
+        _isFavorite = !_isFavorite;
+        _isTogglingFavorite = false;
+      });
+    } catch (error) {
+      debugPrint('Error toggling favorite: $error');
+      setState(() {
+        _isTogglingFavorite = false;
+      });
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to update favorite'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    }
+  }
+
+  void _navigateToDetails() {
+    // Navigate to parent product variants selection page with auto-scroll to this variant
+    GlobalFunction.navigatorKey.currentContext!.nav.pushNamed(
+      Routes.getVariantSelectionWithScrollRouteName(AppConstants.appServiceName),
+      arguments: [widget.variant.productId, widget.variant.id],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    bool isDark = isDarkMode();
+    final hasDiscount = (widget.variant.discountPrice ?? 0) > 0;
+    final displayPrice = hasDiscount
+        ? widget.variant.discountPrice
+        : widget.variant.price;
+
+    return GestureDetector(
+      onTap: _navigateToDetails,
+      child: Container(
+        decoration: BoxDecoration(
+          color: isDark ? Colors.grey[850] : Colors.white,
+          borderRadius: BorderRadius.circular(12.r),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Product Image with Favorite Button
+            Stack(
+              children: [
+                Container(
+                  height: 140.h,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.grey[800] : EcommerceAppColor.offWhite,
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(12.r),
+                      topRight: Radius.circular(12.r),
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(12.r),
+                      topRight: Radius.circular(12.r),
+                    ),
+                    child: CachedNetworkImage(
+                      imageUrl: widget.variant.thumbnail ?? '',
+                      fit: BoxFit.cover,
+                      placeholder: (context, url) => Container(
+                        color: isDark ? Colors.grey[800] : Colors.grey[100],
+                        child: const Center(
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                      errorWidget: (context, url, error) => Container(
+                        color: isDark ? Colors.grey[800] : Colors.grey[100],
+                        child: Icon(
+                          Icons.image_not_supported,
+                          color: Colors.grey[400],
+                          size: 32.sp,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                
+                // Discount Badge
+                if (hasDiscount)
+                  Positioned(
+                    top: 8.h,
+                    left: 8.w,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 6.w,
+                        vertical: 3.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.red,
+                        borderRadius: BorderRadius.circular(4.r),
+                      ),
+                      child: Text(
+                        '-${widget.variant.discountRate.toStringAsFixed(0) ?? '0'}%',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 10.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                
+                // Favorite Button
+                Positioned(
+                  top: 8.h,
+                  right: 8.w,
+                  child: GestureDetector(
+                    onTap: _toggleFavorite,
+                    child: Container(
+                      padding: EdgeInsets.all(6.r),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 4,
+                          ),
+                        ],
+                      ),
+                      child: _isTogglingFavorite
+                          ? SizedBox(
+                              width: 14.w,
+                              height: 14.h,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: EcommerceAppColor.primary,
+                              ),
+                            )
+                          : Icon(
+                              _isFavorite
+                                  ? Icons.favorite
+                                  : Icons.favorite_border,
+                              size: 16.sp,
+                              color: _isFavorite
+                                  ? Colors.red
+                                  : Colors.grey[600],
+                            ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            
+            // Product Details
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.all(8.r),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Product Name
+                    Text(
+                      widget.variant.fullName ?? widget.variant.name ?? '',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w500,
+                        color: isDark ? Colors.white : Colors.black87,
+                        height: 1.2,
+                      ),
+                    ),
+                    
+                    SizedBox(height: 4.h),
+                    
+                    // Rating
+                    if (widget.variant.averageRating > 0)
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.star,
+                            size: 12.sp,
+                            color: Colors.amber,
+                          ),
+                          SizedBox(width: 2.w),
+                          Text(
+                            widget.variant.averageRating.toStringAsFixed(1),
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              color: isDark ? Colors.white70 : Colors.black54,
+                            ),
+                          ),
+                          if (widget.variant.reviewsCount > 0) ...[
+                            SizedBox(width: 2.w),
+                            Text(
+                              '(${widget.variant.reviewsCount})',
+                              style: TextStyle(
+                                fontSize: 11.sp,
+                                color: isDark ? Colors.white54 : Colors.grey,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    
+                    const Spacer(),
+                    
+                    // Price
+                    Row(
+                      children: [
+                        Text(
+                          GlobalFunction.price(ref: ref, price: displayPrice.toStringAsFixed(2)),
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w700,
+                            color: EcommerceAppColor.primary,
+                          ),
+                        ),
+                        if (hasDiscount) ...[
+                          SizedBox(width: 6.w),
+                          Text(
+                            GlobalFunction.price(ref: ref, price: widget.variant.price.toStringAsFixed(2)),
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              color: isDark ? Colors.white54 : Colors.grey,
+                              decoration: TextDecoration.lineThrough,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
