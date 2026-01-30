@@ -31,17 +31,26 @@ class AdsCarouselWidget extends StatelessWidget {
       options: CarouselOptions(
         aspectRatio: 16 / 9, // Standard widescreen ratio (adjusts height automatically)
         viewportFraction: 1.0, // Full width
-        autoPlay: true,
+        // Disable auto-play and infinite scroll for small lists to prevent timer issues
+        autoPlay: ads.length > 2,
         autoPlayInterval: const Duration(seconds: 5), // Slower than banner (typically 3s)
         autoPlayAnimationDuration: const Duration(milliseconds: 1000),
         enlargeCenterPage: false,
-        enableInfiniteScroll: true,
+        enableInfiniteScroll: ads.length > 2,
         pauseAutoPlayOnTouch: true,
         pauseAutoPlayOnManualNavigate: true,
         // No page indicator needed
       ),
       itemBuilder: (context, index, realIndex) {
-        return FeaturedAdWidget(featuredAd: ads[index]);
+        // Add bounds checking to prevent index out of range
+        if (index < 0 || index >= ads.length) {
+          return const SizedBox.shrink();
+        }
+        
+        final ad = ads[index];
+        if (ad == null) return const SizedBox.shrink();
+        
+        return FeaturedAdWidget(featuredAd: ad);
       },
     );
   }

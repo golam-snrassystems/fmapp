@@ -405,7 +405,7 @@ class _AddUpdateAddressLayoutState
                                   debugPrint('⚠️ Could not find by fields, using first address: ID=${newAddress.addressId}');
                                 }
                                 
-                                if (newAddress != null && newAddress.addressId != null) {
+                                if (newAddress.addressId != null) {
                                   // Set as selected delivery address for checkout
                                   ref.read(selectedDeliveryAddress.notifier).state = newAddress;
                                   debugPrint('✅ Set as selected delivery address: ${newAddress.addressId}');

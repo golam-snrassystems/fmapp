@@ -9,7 +9,8 @@ plugins {
 }
 
 android {
-    namespace = "com.fishmongers"
+    // NOTE: Namespace changed from 'com.fishmongers' to 'com.fishmongers.retail' on 2026-01-29
+    namespace = "com.fishmongers.retail"
     compileSdkVersion = 36
     ndkVersion = flutter.ndkVersion
 
@@ -39,7 +40,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.fishmongers"
+        // NOTE: Application ID changed from 'com.fishmongers' to 'com.fishmongers.retail' on 2026-01-29
+        applicationId = "com.fishmongers.retail"
         multiDexEnabled = true
         minSdkVersion flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion

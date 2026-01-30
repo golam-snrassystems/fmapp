@@ -30,6 +30,14 @@ class _BannerWidgetState extends ConsumerState<BannerWidget> {
               CarouselSlider.builder(
                 itemCount: widget.dashboardData.banners.length,
                 itemBuilder: (context, index, realIndex) {
+                  // Add bounds checking to prevent index out of range
+                  if (index < 0 || index >= widget.dashboardData.banners.length) {
+                    return const SizedBox.shrink();
+                  }
+                  
+                  final banner = widget.dashboardData.banners[index];
+                  if (banner == null) return const SizedBox.shrink();
+                  
                   return Card(
                     elevation: 4, // Just like Material Card
                     margin: EdgeInsets.only(
@@ -68,8 +76,7 @@ class _BannerWidgetState extends ConsumerState<BannerWidget> {
                           children: [
                             // Blurred background
                             CachedNetworkImage(
-                              imageUrl:
-                                  widget.dashboardData.banners[index].thumbnail,
+                              imageUrl: banner.thumbnail,
                               fit: BoxFit.cover,
                               imageBuilder: (context, imageProvider) =>
                                   Container(
@@ -92,8 +99,7 @@ class _BannerWidgetState extends ConsumerState<BannerWidget> {
                             CachedNetworkImage(
                               width: double.infinity,
                               fit: BoxFit.contain,
-                              imageUrl:
-                                  widget.dashboardData.banners[index].thumbnail,
+                              imageUrl: banner.thumbnail,
                             ),
                           ],
                         ),
@@ -104,7 +110,8 @@ class _BannerWidgetState extends ConsumerState<BannerWidget> {
                 options: CarouselOptions(
                   enlargeCenterPage: true,
                   height: 150.0.h,
-                  autoPlay: true,
+                  // Disable auto-play if only one banner to prevent timer issues
+                  autoPlay: widget.dashboardData.banners.length > 1,
                   enlargeStrategy: CenterPageEnlargeStrategy.height,
                   autoPlayInterval: const Duration(milliseconds: 2500),
                   viewportFraction: 0.8,

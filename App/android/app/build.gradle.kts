@@ -6,7 +6,8 @@ plugins {
 }
 
 android {
-    namespace = "com.fishmongers"
+    // NOTE: Namespace changed from 'com.fishmongers' to 'com.fishmongers.retail' on 2026-01-29
+    namespace = "com.fishmongers.retail"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -21,7 +22,8 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.fishmongers"
+        // NOTE: Application ID changed from 'com.fishmongers' to 'com.fishmongers.retail' on 2026-01-29
+        applicationId = "com.fishmongers.retail"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

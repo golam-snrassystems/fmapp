@@ -1,5 +1,5 @@
 # Uncomment this line to define a global platform for your project
-platform :ios, '13.0'
+platform :ios, '14.0'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
@@ -31,7 +31,6 @@ target 'Runner' do
   use_frameworks!
   use_modular_headers!
 
-
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
   target 'RunnerTests' do
     inherit! :search_paths
@@ -42,7 +41,39 @@ post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
     target.build_configurations.each do |config|
-    config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '13.0'
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '14.0'
+      # Fix for Swift library missing error when running via flutter run
+      # This ensures Swift standard libraries are always embedded
+      config.build_settings['ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES'] = 'YES'
     end
+  end
+  
+  # Automatically fix privacy bundle errors
+  puts "Removing privacy bundle references..."
+  removed_count = 0
+  
+  installer.pods_project.targets.each do |target|
+    target.build_phases.each do |build_phase|
+      next unless build_phase.is_a?(Xcodeproj::Project::Object::PBXResourcesBuildPhase)
+      
+      files_to_remove = []
+      build_phase.files.each do |file|
+        if file.file_ref && file.file_ref.path && file.file_ref.path.include?('_privacy.bundle')
+          files_to_remove << file
+        elsif file.file_ref && file.file_ref.path && file.file_ref.path.include?('_Privacy.bundle')
+          files_to_remove << file
+        end
+      end
+      
+      files_to_remove.each do |file|
+        build_phase.files.delete(file)
+        removed_count += 1
+      end
+    end
+  end
+  
+  if removed_count > 0
+    puts "Removed #{removed_count} privacy bundle references"
+    installer.pods_project.save
   end
 end

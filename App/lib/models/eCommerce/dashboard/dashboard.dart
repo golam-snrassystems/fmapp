@@ -127,7 +127,7 @@ class Dashboard {
 
 class Banner {
   final int id;
-  final String? title;
+  final String title;
   final String thumbnail;
   Banner({
     required this.id,

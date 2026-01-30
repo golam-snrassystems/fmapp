@@ -68,5 +68,7 @@
         <string>For capturing and uploading profile picture</string>
         <key>NSPhotoLibraryUsageDescription</key>
         <string>For uploading profile picture</string>
+        <key>GMSApiKey</key>
+        <string>AIzaSyBbuP3pFTkb5TNBvrfOX6qSdttIThkk-i0</string>
 </dict>
 </plist>

@@ -52,13 +52,20 @@ class BlogsSection extends ConsumerWidget {
                   CarouselSlider.builder(
                     itemCount: blogs.length,
                     itemBuilder: (context, index, realIndex) {
+                      // Add bounds checking to prevent index out of range
+                      if (index < 0 || index >= blogs.length) {
+                        return const SizedBox.shrink();
+                      }
+                      
                       final blog = blogs[index];
+                      if (blog == null) return const SizedBox.shrink();
+                      
                       return _buildBlogCard(
                         context,
-                        blog.title,
-                        blog.description,
+                        blog.title ?? '',
+                        blog.description ?? '',
                         blog.imageUrl ?? '',
-                        blog.externalUrl,
+                        blog.externalUrl ?? '',
                         isDark,
                       );
                     },
@@ -66,8 +73,9 @@ class BlogsSection extends ConsumerWidget {
                       aspectRatio: 2.0,
                       // height: 280.h,
                       viewportFraction: 0.9, // Wider than banners (0.8)
-                      enableInfiniteScroll: true,
-                      autoPlay: true,
+                      // Disable infinite scroll and auto-play if too few items to prevent timer issues
+                      enableInfiniteScroll: blogs.length > 2,
+                      autoPlay: blogs.length > 1,
                       autoPlayInterval: const Duration(seconds: 4),
                       enlargeCenterPage: true,
                       enlargeFactor: 0.2, // Subtle zoom effect

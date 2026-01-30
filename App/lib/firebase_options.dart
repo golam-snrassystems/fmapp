@@ -57,12 +57,13 @@ class DefaultFirebaseOptions {
     storageBucket: 'ready-grocery.firebasestorage.app',
   );
 
+  // NOTE: Bundle ID changed from 'com.fishmongers' to 'com.fishmongers.retail' on 2026-01-29
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyDJUVq_VdrPw3BOYNKtBe6wndUQ7Bqckvo',
     appId: '1:671450530883:ios:37637002665043286580f6',
     messagingSenderId: '671450530883',
     projectId: 'ready-grocery',
     storageBucket: 'ready-grocery.firebasestorage.app',
-    iosBundleId: 'com.fishmongers',
+    iosBundleId: 'com.fishmongers.retail',
   );
 }
