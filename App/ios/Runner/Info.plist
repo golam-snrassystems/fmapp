@@ -62,6 +62,8 @@
         <string>For taking pictures</string>
         <key>NSLocationAlwaysUsageDescription</key>
         <string>Your location is not needed. This request has popped up due to a 3rd party framework used by the app in a context that does NOT need you to reveal you location</string>
+        <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+        <string>This app needs access to your location to show products at your nearest store.</string>
         <key>NSLocationWhenInUseUsageDescription</key>
         <string>You will get zero benefit allowing this app accessing your location. You should never see this alert</string>
         <key>NSPhotoLibraryAddUsageDescription</key>

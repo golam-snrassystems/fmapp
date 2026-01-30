@@ -5,15 +5,17 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:fishmongers/firebase_options.dart';
 import 'package:fishmongers/utils/context_less_navigation.dart';
+
+import '../firebase_options.dart';
 
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   // Only initialize Firebase if not already initialized
   if (Firebase.apps.isEmpty) {
     try {
       await Firebase.initializeApp(
-          options: DefaultFirebaseOptions.currentPlatform);
+        options: DefaultFirebaseOptions.currentPlatform
+      );
     } catch (e) {
       if (e.toString().contains('duplicate-app')) {
         debugPrint('Firebase already initialized natively: $e');

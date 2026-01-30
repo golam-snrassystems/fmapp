@@ -9,7 +9,7 @@ plugins {
 }
 
 android {
-    namespace = "com.fishmongers"
+    namespace = "com.fishmongers.retail"
     compileSdkVersion = 36
     ndkVersion = flutter.ndkVersion
 
@@ -39,7 +39,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.fishmongers"
+        applicationId = "com.fishmongers.retail"
         multiDexEnabled = true
         minSdkVersion flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
@@ -63,12 +63,18 @@ android {
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.release
+        }
+        
         release {
             shrinkResources false
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig = signingConfigs.release
         }
+
+        
     }
     kotlinOptions {
         jvmTarget = '17'

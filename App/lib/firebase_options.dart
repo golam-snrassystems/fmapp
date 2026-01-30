@@ -50,19 +50,20 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyCa0Nq2xS3oiW-hYkK9TGWJKwe0M0L6hjs',
-    appId: '1:671450530883:android:7244cc38bbb658b16580f6',
-    messagingSenderId: '671450530883',
-    projectId: 'ready-grocery',
-    storageBucket: 'ready-grocery.firebasestorage.app',
+    apiKey: 'AIzaSyCf27k8C0ZR8vuNsMdgQJjonWwV5xMoSoY',
+    appId: '1:557579324178:android:b6e39794ef2a6e09a701cb',
+    messagingSenderId: '557579324178',
+    projectId: 'fm-retail-667da',
+    storageBucket: 'fm-retail-667da.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyDJUVq_VdrPw3BOYNKtBe6wndUQ7Bqckvo',
-    appId: '1:671450530883:ios:37637002665043286580f6',
-    messagingSenderId: '671450530883',
-    projectId: 'ready-grocery',
-    storageBucket: 'ready-grocery.firebasestorage.app',
-    iosBundleId: 'com.fishmongers',
+    apiKey: 'AIzaSyDnBLhc1yylpsK45VPkxnNPVXUQZ2XyeYI',
+    appId: '1:557579324178:ios:18f4764194395d27a701cb',
+    messagingSenderId: '557579324178',
+    projectId: 'fm-retail-667da',
+    storageBucket: 'fm-retail-667da.firebasestorage.app',
+    iosBundleId: 'com.fishmongers.retail',
   );
+
 }
