@@ -140,11 +140,9 @@ class BulkEnquiryController extends StateNotifier<BulkEnquiryState> {
       await FirebaseAuth.instance.verifyPhoneNumber(
         phoneNumber: '+91$phone',
         verificationCompleted: (PhoneAuthCredential credential) async {
-          // Auto-resolution (Android)
-          // We can proceed to verify with backend directly
-          // But usually we just let the user handle it or sign in.
-          // For simplicity, we'll auto-sign in and verify.
-          await _signInAndVerifyBackend(credential, phone);
+          // Auto-verification DISABLED - force manual OTP entry
+          // This prevents "user not verified" errors in release builds
+          // Just wait for codeSent callback and let user enter OTP manually
         },
         verificationFailed: (FirebaseAuthException e) {
           state = state.copyWith(

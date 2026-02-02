@@ -24,18 +24,12 @@ class FirebasePhoneAuthService {
         phoneNumber: phoneNumber,
         timeout: const Duration(seconds: 120),
 
-        // Called when phone is auto-verified (instant login without OTP)
+        // Auto-verification callback - DISABLED to force manual OTP entry
+        // This prevents issues with "user not verified" errors in release builds
         verificationCompleted: (PhoneAuthCredential credential) async {
-          debugPrint('🔥 Firebase: Phone auto-verified');
-          try {
-            await _auth.signInWithCredential(credential);
-            if (onAutoVerified != null) {
-              onAutoVerified();
-            }
-          } catch (e) {
-            debugPrint('🔥 Firebase: Auto-verification sign-in failed: $e');
-            onError('Auto-verification failed: ${e.toString()}');
-          }
+          debugPrint('🔥 Firebase: Auto-verification triggered but DISABLED - waiting for manual OTP');
+          // Do NOT auto sign-in - wait for user to manually enter OTP
+          // This fixes issues where auto-verification completes but backend registration isn't finalized
         },
 
         // Called when verification fails

@@ -374,10 +374,14 @@ class AuthController extends StateNotifier<bool> {
   }
 
   /// Send Firebase OTP for login
+  /// Auto-verification is DISABLED to force manual OTP entry
   Future<CommonResponse> sendFirebaseOtp({
     required String phone,
     required Function(String verificationId) onCodeSent,
     required Function(String error) onError,
+    // Auto-verify callbacks kept for API compatibility but will never be called
+    Function(CommonResponse response)? onAutoVerifySuccess,
+    Function(String error)? onAutoVerifyError,
   }) async {
     try {
       state = true;
@@ -393,10 +397,7 @@ class AuthController extends StateNotifier<bool> {
           state = false;
           onError(error);
         },
-        onAutoVerified: () async {
-          // Auto-verified! Complete login directly
-          await verifyFirebaseOtpAndCompleteLogin(phone: phone);
-        },
+        // onAutoVerified is no longer used - auto-verification is disabled
       );
 
       return CommonResponse(isSuccess: true, message: 'OTP sent');

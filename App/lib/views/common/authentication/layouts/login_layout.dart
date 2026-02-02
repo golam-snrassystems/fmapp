@@ -7,6 +7,7 @@ import 'package:fishmongers/components/ecommerce/app_logo.dart';
 import 'package:fishmongers/components/ecommerce/custom_button.dart';
 import 'package:fishmongers/components/ecommerce/custom_text_field.dart';
 import 'package:fishmongers/config/app_color.dart';
+import 'package:fishmongers/config/app_constants.dart';
 import 'package:fishmongers/config/app_text_style.dart';
 import 'package:fishmongers/config/theme.dart';
 import 'package:fishmongers/controllers/eCommerce/authentication/authentication_controller.dart';
@@ -218,6 +219,23 @@ class _LoginLayoutState extends State<LoginLayout> {
                               },
                               onError: (error) {
                                 // Error occurred
+                              },
+                              onAutoVerifySuccess: (response) {
+                                // Auto-verified! Navigate to dashboard
+                                if (context.mounted) {
+                                  context.nav.pushNamedAndRemoveUntil(
+                                    Routes.getCoreRouteName(AppConstants.appServiceName),
+                                    (route) => false,
+                                  );
+                                }
+                              },
+                              onAutoVerifyError: (error) {
+                                // Auto-verification failed
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Login failed: $error')),
+                                  );
+                                }
                               },
                             );
                       }

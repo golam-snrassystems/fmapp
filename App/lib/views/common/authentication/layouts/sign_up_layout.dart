@@ -461,6 +461,63 @@ class _SignUpLayoutState extends State<SignUpLayout> {
                                 onError: (error) {
                                   // Error occurred
                                 },
+                                onAutoVerifySuccess: (response) async {
+                                  // Auto-verified! Complete registration
+                                  if (!context.mounted) return;
+                                  try {
+                                    final firebaseAuth = FirebasePhoneAuthService();
+                                    final idToken = await firebaseAuth.getIdToken();
+
+                                    final signUpInfo = SingUp(
+                                      name: nameController.text,
+                                      phone: formattedPhone,
+                                      email: emailController.text.isEmpty
+                                          ? null
+                                          : emailController.text,
+                                      firebaseIdToken: idToken,
+                                      country: null,
+                                      phoneCode: countryCodeController.text,
+                                    );
+
+                                    final signUpResponse = await ref
+                                        .read(authControllerProvider.notifier)
+                                        .singUp(singUpInfo: signUpInfo);
+
+                                    if (!context.mounted) return;
+
+                                    if (signUpResponse.isSuccess) {
+                                      context.nav.pushNamedAndRemoveUntil(
+                                        Routes.getCoreRouteName(
+                                            AppConstants.appServiceName),
+                                        (route) => false,
+                                      );
+                                    } else {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                            content: Text(
+                                                'Registration failed: ${signUpResponse.message}')),
+                                      );
+                                    }
+                                  } catch (e) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                            content: Text(
+                                                'Registration failed: $e')),
+                                      );
+                                    }
+                                  }
+                                },
+                                onAutoVerifyError: (error) {
+                                  // Auto-verification failed
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                          content: Text(
+                                              'Verification failed: $error')),
+                                    );
+                                  }
+                                },
                               );
                         },
                       );
