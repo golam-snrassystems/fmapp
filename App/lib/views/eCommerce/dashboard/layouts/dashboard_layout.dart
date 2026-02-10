@@ -165,7 +165,9 @@ class _EcommerceDashboardLayoutState
 
       // Fetch cart data for both logged-in and guest users
       // For guests, this loads the local cart from Hive storage
-      ref.read(cartController.notifier).getAllCarts();
+      if(mounted) {
+        ref.read(cartController.notifier).getAllCarts();
+      }
     });
   }
 
