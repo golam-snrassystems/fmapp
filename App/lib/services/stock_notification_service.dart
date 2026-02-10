@@ -1,19 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:fishmongers/config/app_constants.dart';
 import 'package:fishmongers/utils/api_client.dart';
-import 'package:fishmongers/services/hive_service.dart';
 
 class StockNotificationService {
   final ApiClient _apiClient;
-  final HiveService _hiveService;
 
-  StockNotificationService(this._apiClient, this._hiveService);
+  StockNotificationService(this._apiClient);
 
-  /// Get device token for guest users
+  /// Get device token (FCM token) for guest users
   Future<String?> _getDeviceToken() async {
     try {
-      final deviceKey = await _hiveService.getDeviceKey();
-      return deviceKey?.fcmToken;
+      final fcmToken = await FirebaseMessaging.instance.getToken();
+      return fcmToken;
     } catch (e) {
       return null;
     }
@@ -186,6 +185,5 @@ class StockNotificationService {
 final stockNotificationServiceProvider = Provider<StockNotificationService>((ref) {
   return StockNotificationService(
     ref.read(apiClientProvider),
-    ref.read(hiveServiceProvider),
   );
 });
