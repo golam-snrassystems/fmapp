@@ -1,0 +1,136 @@
+// ignore_for_file: public_member_api_docs, sort_constructors_first
+import 'package:flutter/material.dart';
+import 'package:flutter_form_builder/flutter_form_builder.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:gap/gap.dart';
+import 'package:fishmongers/config/app_color.dart';
+import 'package:fishmongers/config/app_text_style.dart';
+import 'package:fishmongers/config/theme.dart';
+
+class CustomTextFormField extends StatelessWidget {
+  final String name;
+  final FocusNode? focusNode;
+  final TextInputType textInputType;
+  final TextEditingController controller;
+  final TextInputAction textInputAction;
+  final String? Function(String?)? validator;
+  final bool? readOnly;
+  final Widget? widget;
+  final bool? obscureText;
+  final int? minLines;
+  final int? maxLines;
+  final bool showName;
+  final String hintText;
+  final VoidCallback? onTap;
+
+  const CustomTextFormField({
+    super.key,
+    required this.name,
+    this.focusNode,
+    required this.textInputType,
+    required this.controller,
+    required this.textInputAction,
+    required this.validator,
+    this.readOnly,
+    this.widget,
+    this.obscureText,
+    this.minLines,
+    this.maxLines,
+    this.showName = true,
+    required this.hintText,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (showName)
+          Text(
+            name,
+            style: AppTextStyle(context).bodyText.copyWith(
+                  fontWeight: FontWeight.w500,
+                  fontSize: 13.sp,
+                  color: colors(context).bodyTextColor?.withOpacity(0.8),
+                ),
+          ),
+        Gap(8.h),
+        AbsorbPointer(
+          absorbing: readOnly ?? false,
+          child: FormBuilderTextField(
+            readOnly: readOnly ?? false,
+            textAlign: TextAlign.start,
+            minLines: minLines ?? 1,
+            maxLines: maxLines ?? 1,
+            name: name,
+            focusNode: focusNode,
+            controller: controller,
+            obscureText: obscureText ?? false,
+            style: AppTextStyle(context).bodyText.copyWith(
+                  fontWeight: FontWeight.w500,
+                  fontSize: 15.sp,
+                ),
+            cursorColor: colors(context).primaryColor,
+            obscuringCharacter: '●',
+            decoration: InputDecoration(
+              errorMaxLines: 3,
+              contentPadding:
+                  EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
+              alignLabelWithHint: true,
+              hintText: hintText,
+              hintStyle: AppTextStyle(context).bodyText.copyWith(
+                    fontWeight: FontWeight.w400,
+                    fontSize: 14.sp,
+                    color: colors(context).hintTextColor?.withOpacity(0.6),
+                  ),
+              suffixIcon: widget,
+              floatingLabelStyle: AppTextStyle(context).bodyText.copyWith(
+                    fontWeight: FontWeight.w400,
+                    color: colors(context).primaryColor,
+                  ),
+              filled: true,
+              fillColor: const Color(0xFFF3F4F6),
+              errorStyle: AppTextStyle(context).bodyTextSmall.copyWith(
+                    fontWeight: FontWeight.w400,
+                    color: colors(context).errorColor,
+                  ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14.r),
+                borderSide: const BorderSide(
+                  color: Color(0xFFE5E7EB),
+                  width: 1,
+                ),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14.r),
+                borderSide: const BorderSide(
+                  color: Color(0xFFE5E7EB),
+                  width: 1,
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14.r),
+                borderSide: BorderSide(
+                  color:
+                      colors(context).primaryColor ?? EcommerceAppColor.primary,
+                  width: 2,
+                ),
+              ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14.r),
+                borderSide: BorderSide(
+                  color: colors(context).errorColor ?? EcommerceAppColor.red,
+                ),
+              ),
+            ),
+            keyboardType: textInputType,
+            textInputAction: textInputAction,
+            validator: validator,
+            onTap: onTap,
+          ),
+        ),
+      ],
+    );
+  }
+}

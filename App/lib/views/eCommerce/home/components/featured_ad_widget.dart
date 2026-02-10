@@ -1,0 +1,320 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:fishmongers/config/app_constants.dart';
+import 'package:fishmongers/models/eCommerce/ad/featured_ad.dart';
+import 'package:fishmongers/routes.dart';
+import 'package:fishmongers/utils/context_less_navigation.dart';
+import 'package:fishmongers/utils/is_dark_mode.dart';
+import 'package:video_player/video_player.dart';
+import 'package:fishmongers/models/eCommerce/category/category.dart';
+import 'package:fishmongers/controllers/eCommerce/dashboard/dashboard_controller.dart';
+import 'package:fishmongers/models/eCommerce/dashboard/special_category.dart';
+import 'package:fishmongers/models/eCommerce/dashboard/story.dart';
+
+/// Featured ad widget displaying image or auto-play muted video
+class FeaturedAdWidget extends ConsumerStatefulWidget {
+  final FeaturedAd featuredAd;
+  final bool enableFadeIn;
+
+  final VoidCallback? onLoaded;
+
+  const FeaturedAdWidget({
+    super.key,
+    required this.featuredAd,
+    this.enableFadeIn = true,
+    this.onLoaded,
+  });
+
+  @override
+  ConsumerState<FeaturedAdWidget> createState() => _FeaturedAdWidgetState();
+}
+
+class _FeaturedAdWidgetState extends ConsumerState<FeaturedAdWidget> {
+  VideoPlayerController? _videoController;
+  bool _isVideoInitialized = false;
+  bool _hasError = false;
+  bool _isImageLoaded = false; // Track if image callback has been called
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.featuredAd.mediaType == 'video') {
+      _initializeVideo();
+    }
+  }
+
+  Future<void> _initializeVideo() async {
+    try {
+      _videoController = VideoPlayerController.networkUrl(
+        Uri.parse(widget.featuredAd.mediaUrl),
+      );
+
+      await _videoController!.initialize();
+      _videoController!.setLooping(true);
+      _videoController!.setVolume(0); // Muted
+      _videoController!.play(); // Auto-play
+
+      if (mounted) {
+        setState(() {
+          _isVideoInitialized = true;
+        });
+        // Notify that video is loaded and playing
+        widget.onLoaded?.call();
+      }
+    } catch (e) {
+      debugPrint('Error initializing video: $e');
+      if (mounted) {
+        setState(() {
+          _hasError = true;
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _videoController?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    bool isDark = isDarkMode();
+
+    return GestureDetector(
+      onTap: widget.featuredAd.isClickable ? () => _handleTap(context) : null,
+      child: Container(
+        margin: EdgeInsets.only(bottom: 8.h), // Only bottom spacing
+        width: double.infinity, // Full width
+        child: _buildMediaContent(isDark),
+      ),
+    );
+  }
+
+  void _handleTap(BuildContext context) {
+    final ad = widget.featuredAd;
+
+    if (ad.clickType == 'page' &&
+        ad.targetPage != null &&
+        ad.targetPageId != null) {
+      // Navigate to specific page based on target type
+      switch (ad.targetPage) {
+        case 'blog':
+          // Navigate to blog details page (same as "View More" on blog)
+          debugPrint(
+              'Ad blog nav: targetPageId=${ad.targetPageId}, type=${ad.targetPageId.runtimeType}');
+          context.nav.pushNamed(Routes.blogDetails, arguments: ad.targetPageId);
+          break;
+
+        case 'flash_sale':
+          // Navigate to flash sale details page
+          context.nav.pushNamed(
+            Routes.flashSaleDetails,
+            arguments: [ad.targetPageId, ad.title],
+          );
+          break;
+
+        case 'category':
+          // Navigate to products view for this category (same as category icon click)
+          context.nav.pushNamed(
+            Routes.getProductsViewRouteName(AppConstants.appServiceName),
+            arguments: [
+              ad.targetPageId, // categoryId (index 0)
+              ad.title, // categoryName (index 1)
+              null, // sortType (index 2)
+              null, // subCategoryId (index 3)
+              null, // shopName (index 4)
+              <SubCategory>[], // subCategories (index 5)
+              <int>[], // variantIds (index 6)
+            ],
+          );
+          break;
+
+        case 'special_category':
+          // Find the SpecialCategory object from dashboard data
+          final dashboard = ref.read(dashboardControllerProvider).value;
+          if (dashboard?.specialCategories != null) {
+            final specialCategory = dashboard!.specialCategories!
+                .cast<SpecialCategory?>()
+                .firstWhere(
+                  (sc) => sc?.id == ad.targetPageId,
+                  orElse: () => null,
+                );
+            if (specialCategory != null) {
+              context.nav.pushNamed(
+                Routes.getSpecialCategoryViewAllRouteName(
+                    AppConstants.appServiceName),
+                arguments: specialCategory,
+              );
+            } else {
+              debugPrint('Special category not found: ${ad.targetPageId}');
+            }
+          }
+          break;
+
+        case 'story':
+          // Find the Story object from dashboard data
+          final dashboard = ref.read(dashboardControllerProvider).value;
+          Story? story;
+          if (dashboard?.storySections != null) {
+            for (final section in dashboard!.storySections!) {
+              final found = section.stories.cast<Story?>().firstWhere(
+                    (s) => s?.id == ad.targetPageId,
+                    orElse: () => null,
+                  );
+              if (found != null) {
+                story = found;
+                break;
+              }
+            }
+          }
+          if (story != null && story.isClickable && story.variants.isNotEmpty) {
+            context.nav.pushNamed(
+              Routes.getStoryVariantsRouteName(AppConstants.appServiceName),
+              arguments: story,
+            );
+          } else {
+            debugPrint('Story not found or not clickable: ${ad.targetPageId}');
+          }
+          break;
+
+        default:
+          debugPrint('Unknown target page: ${ad.targetPage}');
+      }
+    } else {
+      // Check if only 1 item is selected -> Direct Navigation
+      final totalItems = ad.variantIds.length + ad.productIds.length;
+
+      if (totalItems == 1) {
+        if (ad.variantIds.isNotEmpty) {
+          // Single Variant -> Product Details View
+          context.nav.pushNamed(
+            Routes.getProductDetailsRouteName(AppConstants.appServiceName),
+            arguments: ad.variantIds.first,
+          );
+        } else if (ad.productIds.isNotEmpty) {
+          // Single Parent Product -> Parent Product View
+          context.nav.pushNamed(
+            Routes.getParentProductViewRouteName(AppConstants.appServiceName),
+            arguments: ad.productIds.first,
+          );
+        }
+      } else {
+        // Multiple items -> navigate to ad variants display (grid)
+        context.nav.pushNamed(
+          Routes.getAdVariantsRouteName(AppConstants.appServiceName),
+          arguments: ad,
+        );
+      }
+    }
+  }
+
+  Widget _buildMediaContent(bool isDark) {
+    if (widget.featuredAd.mediaType == 'video') {
+      if (_hasError) {
+        // Fallback to showing error
+        return _buildErrorPlaceholder(isDark);
+      }
+
+      if (!_isVideoInitialized) {
+        // Show loading
+        return _buildLoadingPlaceholder(isDark);
+      }
+
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          VideoPlayer(_videoController!),
+          // Play indicator overlay (optional)
+          Positioned(
+            bottom: 8.h,
+            right: 8.w,
+            child: Container(
+              padding: EdgeInsets.all(4.w),
+              decoration: BoxDecoration(
+                color: Colors.black.withOpacity(0.5),
+                borderRadius: BorderRadius.circular(4.r),
+              ),
+              child: Icon(
+                Icons.play_arrow,
+                color: Colors.white,
+                size: 16.sp,
+              ),
+            ),
+          ),
+        ],
+      );
+    } else {
+      // Image - High quality settings
+      return CachedNetworkImage(
+        imageUrl: widget.featuredAd.mediaUrl,
+        fadeInDuration: widget.enableFadeIn
+            ? const Duration(milliseconds: 500)
+            : Duration.zero,
+        fit: BoxFit.contain,
+        maxHeightDiskCache: 1920,
+        maxWidthDiskCache: 1920,
+        memCacheHeight: 1920,
+        memCacheWidth: 1920,
+        filterQuality: FilterQuality.high,
+        placeholder: (_, __) =>
+            _buildLoadingPlaceholder(isDark), // Show loading
+        errorWidget: (context, url, error) => _buildErrorPlaceholder(isDark),
+        imageBuilder: (context, imageProvider) {
+          // Trigger callback when image is loaded (only once)
+          if (!_isImageLoaded) {
+            // Use Future.microtask to avoid changing state during build
+            Future.microtask(() {
+              if (mounted && !_isImageLoaded) {
+                _isImageLoaded = true;
+                widget.onLoaded?.call();
+              }
+            });
+          }
+
+          return Image(
+            image: imageProvider,
+            fit: BoxFit.contain,
+          );
+        },
+      );
+    }
+  }
+
+  Widget _buildLoadingPlaceholder(bool isDark) {
+    return Container(
+      color: isDark ? Colors.grey[850] : Colors.grey[200],
+      child: const Center(
+        child: CircularProgressIndicator(),
+      ),
+    );
+  }
+
+  Widget _buildErrorPlaceholder(bool isDark) {
+    return Container(
+      color: isDark ? Colors.grey[850] : Colors.grey[200],
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.error_outline,
+              size: 48.sp,
+              color: Colors.grey,
+            ),
+            SizedBox(height: 8.h),
+            Text(
+              'Failed to load ad',
+              style: TextStyle(
+                color: Colors.grey,
+                fontSize: 14.sp,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
