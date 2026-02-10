@@ -171,12 +171,18 @@ class _ProductCardState extends State<ProductCard> {
                   ),
                 );
 
-                // Load subscription status on first build
-                Future.microtask(() {
-                  if (!ref.read(stockNotificationControllerProvider).containsKey(variant.id)) {
-                    ref.read(stockNotificationControllerProvider.notifier).checkSubscription(variant.id);
-                  }
-                });
+                // Use subscription status from API response instead of separate API call
+                final isSubscribed = variant.isSubscribedToStockNotification ?? false;
+                
+                // Update controller state if not already set
+                if (!ref.read(stockNotificationControllerProvider).containsKey(variant.id)) {
+                  Future.microtask(() {
+                    ref.read(stockNotificationControllerProvider.notifier).state = {
+                      ...ref.read(stockNotificationControllerProvider),
+                      variant.id: isSubscribed,
+                    };
+                  });
+                }
 
                 return Container(
                   decoration: BoxDecoration(

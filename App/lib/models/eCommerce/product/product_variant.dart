@@ -51,6 +51,9 @@ class ProductVariant {
   final bool isApprove;
   final bool isNew;
   final bool isFavorite;
+  
+  // Stock notification subscription status
+  final bool? isSubscribedToStockNotification;
 
   // Bulk enquiry custom price (overrides discountPrice if set)
   final double? bulkDisplayPrice;
@@ -89,6 +92,7 @@ class ProductVariant {
     required this.isApprove,
     required this.isNew,
     required this.isFavorite,
+    this.isSubscribedToStockNotification,
     this.bulkDisplayPrice,
     this.deliveryWindow,
   });
@@ -139,6 +143,7 @@ class ProductVariant {
     bool? isApprove,
     bool? isNew,
     bool? isFavorite,
+    bool? isSubscribedToStockNotification,
     double? bulkDisplayPrice,
     DeliveryWindow? deliveryWindow,
   }) {
@@ -173,6 +178,7 @@ class ProductVariant {
       isApprove: isApprove ?? this.isApprove,
       isNew: isNew ?? this.isNew,
       isFavorite: isFavorite ?? this.isFavorite,
+      isSubscribedToStockNotification: isSubscribedToStockNotification ?? this.isSubscribedToStockNotification,
       bulkDisplayPrice: bulkDisplayPrice ?? this.bulkDisplayPrice,
       deliveryWindow: deliveryWindow ?? this.deliveryWindow,
     );
@@ -210,6 +216,7 @@ class ProductVariant {
       'is_approve': isApprove,
       'is_new': isNew,
       'is_favorite': isFavorite,
+      'is_subscribed_to_stock_notification': isSubscribedToStockNotification,
       'bulk_display_price': bulkDisplayPrice,
       'delivery_window': deliveryWindow?.toMap(),
     };
@@ -295,6 +302,7 @@ class ProductVariant {
       isApprove: map['is_approve'] == true || map['is_approve'] == 1,
       isNew: map['is_new'] == true || map['is_new'] == 1,
       isFavorite: map['is_favorite'] == true || map['is_favorite'] == 1,
+      isSubscribedToStockNotification: map['is_subscribed_to_stock_notification'] == true || map['is_subscribed_to_stock_notification'] == 1,
       bulkDisplayPrice: map['bulk_display_price'] != null
           ? (map['bulk_display_price'] as num).toDouble()
           : null,
