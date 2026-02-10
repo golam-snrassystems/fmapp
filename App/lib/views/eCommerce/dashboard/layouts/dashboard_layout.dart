@@ -178,8 +178,18 @@ class _EcommerceDashboardLayoutState
 
     // Listen for location address changes and refresh dashboard
     ref.listen<AddAddress?>(selectedLocationAddress, (previous, next) {
-      if (previous != null && next != null && previous.addressId != next.addressId) {
-        debugPrint('📍 Location changed from ${previous.addressLine} to ${next.addressLine}');
+      // Trigger refresh when:
+      // 1. Location is set for the first time (previous == null, next != null)
+      // 2. Location changes (both exist and IDs differ)
+      final shouldRefresh = (previous == null && next != null) ||
+          (previous != null && next != null && previous.addressId != next.addressId);
+      
+      if (shouldRefresh) {
+        if (previous != null) {
+          debugPrint('📍 Location changed from ${previous.addressLine} to ${next.addressLine}');
+        } else {
+          debugPrint('📍 Location set for first time: ${next!.addressLine}');
+        }
         debugPrint('🔄 Refreshing dashboard data silently...');
         
         // Reload dashboard data silently without showing loading state

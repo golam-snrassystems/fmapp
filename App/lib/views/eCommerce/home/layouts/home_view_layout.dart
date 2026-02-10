@@ -437,7 +437,10 @@ class _EcommerceHomeViewLayoutState
           }
 
           // Return true to indicate location was selected
-          Navigator.pop(context, true);
+          // Check if context is still valid before popping
+          if (context.mounted) {
+            Navigator.pop(context, true);
+          }
         },
         onDismissed: () {
           debugPrint('🚫 User dismissed location dialog');
