@@ -3,14 +3,41 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:fishmongers/config/app_constants.dart';
 import 'package:fishmongers/utils/api_client.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:uuid/uuid.dart';
 
 class StockNotificationService {
   final ApiClient _apiClient;
+  static const String _deviceIdKey = 'guest_device_id';
 
   StockNotificationService(this._apiClient);
 
-  /// Get device token (FCM token) for guest users
-  Future<String?> _getDeviceToken() async {
+  /// Get or create a persistent device identifier for guest users
+  Future<String> _getOrCreateDeviceId() async {
+    try {
+      final box = await Hive.openBox('app_settings');
+      String? deviceId = box.get(_deviceIdKey);
+      
+      if (deviceId == null || deviceId.isEmpty) {
+        // Generate a new UUID for this device
+        deviceId = const Uuid().v4();
+        await box.put(_deviceIdKey, deviceId);
+        debugPrint('🆔 Generated new device ID: $deviceId');
+      } else {
+        debugPrint('🆔 Using existing device ID: $deviceId');
+      }
+      
+      return deviceId;
+    } catch (e) {
+      debugPrint('❌ Error getting device ID: $e');
+      // Fallback to a temporary UUID if Hive fails
+      return const Uuid().v4();
+    }
+  }
+
+  /// Get device token (FCM token) for push notifications
+  /// Falls back to device ID if FCM is not available
+  Future<String> _getDeviceToken() async {
     try {
       // Request permission first if not already granted
       final settings = await FirebaseMessaging.instance.requestPermission(
@@ -21,14 +48,20 @@ class StockNotificationService {
       
       debugPrint('🔔 Notification permission status: ${settings.authorizationStatus}');
       
-      // Get the token
+      // Try to get FCM token
       final fcmToken = await FirebaseMessaging.instance.getToken();
-      debugPrint('🔑 Stock Notification - FCM Token: ${fcmToken ?? "NULL"}');
-      return fcmToken;
+      
+      if (fcmToken != null && fcmToken.isNotEmpty) {
+        debugPrint('🔑 Using FCM Token: ${fcmToken.substring(0, 20)}...');
+        return fcmToken;
+      }
     } catch (e) {
-      debugPrint('❌ Error getting FCM token: $e');
-      return null;
+      debugPrint('⚠️ FCM token not available: $e');
     }
+    
+    // Fallback to device ID if FCM token is not available
+    debugPrint('🔄 Falling back to device ID');
+    return await _getOrCreateDeviceId();
   }
 
   /// Subscribe to stock notifications for a product variant
@@ -38,14 +71,7 @@ class StockNotificationService {
       
       debugPrint('📱 Subscribing to stock notifications...');
       debugPrint('   Product Variant ID: $productVariantId');
-      debugPrint('   Device Token: ${deviceToken ?? "NULL"}');
-      
-      if (deviceToken == null || deviceToken.isEmpty) {
-        return {
-          'success': false,
-          'message': 'Please enable notifications to subscribe',
-        };
-      }
+      debugPrint('   Device Token: ${deviceToken.substring(0, 20)}...');
       
       final response = await _apiClient.post(
         AppConstants.stockNotificationSubscribe,
@@ -85,14 +111,7 @@ class StockNotificationService {
       
       debugPrint('📱 Unsubscribing from stock notifications...');
       debugPrint('   Product Variant ID: $productVariantId');
-      debugPrint('   Device Token: ${deviceToken ?? "NULL"}');
-      
-      if (deviceToken == null || deviceToken.isEmpty) {
-        return {
-          'success': false,
-          'message': 'Please enable notifications to unsubscribe',
-        };
-      }
+      debugPrint('   Device Token: ${deviceToken.substring(0, 20)}...');
       
       final response = await _apiClient.post(
         AppConstants.stockNotificationUnsubscribe,
@@ -131,13 +150,12 @@ class StockNotificationService {
       
       debugPrint('📱 Checking subscription status...');
       debugPrint('   Product Variant ID: $productVariantId');
-      debugPrint('   Device Token: ${deviceToken ?? "NULL"}');
+      debugPrint('   Device Token: ${deviceToken.substring(0, 20)}...');
       
-      // Build query parameters - always include device_token for guests
+      // Build query parameters
       final queryParams = {
         'product_variant_id': productVariantId,
-        if (deviceToken != null && deviceToken.isNotEmpty) 
-          'device_token': deviceToken,
+        'device_token': deviceToken,
       };
       
       final response = await _apiClient.get(
