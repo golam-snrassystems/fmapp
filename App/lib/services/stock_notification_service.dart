@@ -87,12 +87,15 @@ class StockNotificationService {
     try {
       final deviceToken = await _getDeviceToken();
       
+      // Build query parameters - always include device_token for guests
+      final queryParams = {
+        'product_variant_id': productVariantId,
+        'device_token': deviceToken ?? '', // Send empty string if null
+      };
+      
       final response = await _apiClient.get(
         AppConstants.stockNotificationCheck,
-        query: {
-          'product_variant_id': productVariantId,
-          if (deviceToken != null) 'device_token': deviceToken,
-        },
+        query: queryParams,
       );
 
       if (response.statusCode == 200) {
