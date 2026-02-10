@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:fishmongers/config/app_constants.dart';
@@ -11,9 +12,21 @@ class StockNotificationService {
   /// Get device token (FCM token) for guest users
   Future<String?> _getDeviceToken() async {
     try {
+      // Request permission first if not already granted
+      final settings = await FirebaseMessaging.instance.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      
+      debugPrint('🔔 Notification permission status: ${settings.authorizationStatus}');
+      
+      // Get the token
       final fcmToken = await FirebaseMessaging.instance.getToken();
+      debugPrint('🔑 Stock Notification - FCM Token: ${fcmToken ?? "NULL"}');
       return fcmToken;
     } catch (e) {
+      debugPrint('❌ Error getting FCM token: $e');
       return null;
     }
   }
@@ -23,13 +36,27 @@ class StockNotificationService {
     try {
       final deviceToken = await _getDeviceToken();
       
+      debugPrint('📱 Subscribing to stock notifications...');
+      debugPrint('   Product Variant ID: $productVariantId');
+      debugPrint('   Device Token: ${deviceToken ?? "NULL"}');
+      
+      if (deviceToken == null || deviceToken.isEmpty) {
+        return {
+          'success': false,
+          'message': 'Please enable notifications to subscribe',
+        };
+      }
+      
       final response = await _apiClient.post(
         AppConstants.stockNotificationSubscribe,
         data: {
           'product_variant_id': productVariantId,
-          if (deviceToken != null) 'device_token': deviceToken,
+          'device_token': deviceToken,
         },
       );
+
+      debugPrint('📱 Subscribe response: ${response.statusCode}');
+      debugPrint('   Response data: ${response.data}');
 
       if (response.statusCode == 200) {
         return {
@@ -43,6 +70,7 @@ class StockNotificationService {
         };
       }
     } catch (e) {
+      debugPrint('❌ Subscribe error: $e');
       return {
         'success': false,
         'message': 'Error: ${e.toString()}',
@@ -55,13 +83,26 @@ class StockNotificationService {
     try {
       final deviceToken = await _getDeviceToken();
       
+      debugPrint('📱 Unsubscribing from stock notifications...');
+      debugPrint('   Product Variant ID: $productVariantId');
+      debugPrint('   Device Token: ${deviceToken ?? "NULL"}');
+      
+      if (deviceToken == null || deviceToken.isEmpty) {
+        return {
+          'success': false,
+          'message': 'Please enable notifications to unsubscribe',
+        };
+      }
+      
       final response = await _apiClient.post(
         AppConstants.stockNotificationUnsubscribe,
         data: {
           'product_variant_id': productVariantId,
-          if (deviceToken != null) 'device_token': deviceToken,
+          'device_token': deviceToken,
         },
       );
+
+      debugPrint('📱 Unsubscribe response: ${response.statusCode}');
 
       if (response.statusCode == 200) {
         return {
@@ -75,6 +116,7 @@ class StockNotificationService {
         };
       }
     } catch (e) {
+      debugPrint('❌ Unsubscribe error: $e');
       return {
         'success': false,
         'message': 'Error: ${e.toString()}',
@@ -87,16 +129,23 @@ class StockNotificationService {
     try {
       final deviceToken = await _getDeviceToken();
       
+      debugPrint('📱 Checking subscription status...');
+      debugPrint('   Product Variant ID: $productVariantId');
+      debugPrint('   Device Token: ${deviceToken ?? "NULL"}');
+      
       // Build query parameters - always include device_token for guests
       final queryParams = {
         'product_variant_id': productVariantId,
-        'device_token': deviceToken ?? '', // Send empty string if null
+        if (deviceToken != null && deviceToken.isNotEmpty) 
+          'device_token': deviceToken,
       };
       
       final response = await _apiClient.get(
         AppConstants.stockNotificationCheck,
         query: queryParams,
       );
+
+      debugPrint('📱 Check subscription response: ${response.statusCode}');
 
       if (response.statusCode == 200) {
         return {
@@ -110,6 +159,7 @@ class StockNotificationService {
         };
       }
     } catch (e) {
+      debugPrint('❌ Check subscription error: $e');
       return {
         'success': false,
         'is_subscribed': false,

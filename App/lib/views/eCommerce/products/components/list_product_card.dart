@@ -586,7 +586,7 @@ class _ListProductCardState extends ConsumerState<ListProductCard> {
   void _showNotifyMeDialog(BuildContext context, WidgetRef ref) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12.r),
         ),
@@ -613,7 +613,7 @@ class _ListProductCardState extends ConsumerState<ListProductCard> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: Text(
               'Cancel',
               style: TextStyle(
@@ -624,30 +624,14 @@ class _ListProductCardState extends ConsumerState<ListProductCard> {
           ),
           ElevatedButton(
             onPressed: () async {
-              Navigator.pop(context);
+              Navigator.pop(dialogContext);
               
               // Call the API to subscribe using the controller
               final result = await ref
                   .read(stockNotificationControllerProvider.notifier)
                   .subscribe(widget.variant.id);
               
-              if (result['success']) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(result['message'] ?? 'You will be notified when this product is back in stock'),
-                    backgroundColor: EcommerceAppColor.green,
-                    duration: Duration(seconds: 2),
-                  ),
-                );
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(result['message'] ?? 'Failed to subscribe'),
-                    backgroundColor: Colors.red,
-                    duration: Duration(seconds: 2),
-                  ),
-                );
-              }
+              debugPrint('📱 Subscribe result: $result');
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: colors(context).primaryColor,
@@ -671,7 +655,7 @@ class _ListProductCardState extends ConsumerState<ListProductCard> {
   void _showCancelNotificationDialog(BuildContext context, WidgetRef ref) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12.r),
         ),
@@ -698,7 +682,7 @@ class _ListProductCardState extends ConsumerState<ListProductCard> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: Text(
               'Keep',
               style: TextStyle(
@@ -709,30 +693,14 @@ class _ListProductCardState extends ConsumerState<ListProductCard> {
           ),
           ElevatedButton(
             onPressed: () async {
-              Navigator.pop(context);
+              Navigator.pop(dialogContext);
               
               // Call the API to unsubscribe using the controller
               final result = await ref
                   .read(stockNotificationControllerProvider.notifier)
                   .unsubscribe(widget.variant.id);
               
-              if (result['success']) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(result['message'] ?? 'Notification cancelled'),
-                    backgroundColor: EcommerceAppColor.green,
-                    duration: Duration(seconds: 2),
-                  ),
-                );
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(result['message'] ?? 'Failed to cancel'),
-                    backgroundColor: Colors.red,
-                    duration: Duration(seconds: 2),
-                  ),
-                );
-              }
+              debugPrint('📱 Unsubscribe result: $result');
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.orange,
