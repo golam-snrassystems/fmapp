@@ -1,19 +1,34 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fishmongers/config/app_constants.dart';
 import 'package:fishmongers/utils/api_client.dart';
+import 'package:fishmongers/services/hive_service.dart';
 
 class StockNotificationService {
   final ApiClient _apiClient;
+  final HiveService _hiveService;
 
-  StockNotificationService(this._apiClient);
+  StockNotificationService(this._apiClient, this._hiveService);
+
+  /// Get device token for guest users
+  Future<String?> _getDeviceToken() async {
+    try {
+      final deviceKey = await _hiveService.getDeviceKey();
+      return deviceKey?.fcmToken;
+    } catch (e) {
+      return null;
+    }
+  }
 
   /// Subscribe to stock notifications for a product variant
   Future<Map<String, dynamic>> subscribe(int productVariantId) async {
     try {
+      final deviceToken = await _getDeviceToken();
+      
       final response = await _apiClient.post(
         AppConstants.stockNotificationSubscribe,
         data: {
           'product_variant_id': productVariantId,
+          if (deviceToken != null) 'device_token': deviceToken,
         },
       );
 
@@ -39,10 +54,13 @@ class StockNotificationService {
   /// Unsubscribe from stock notifications
   Future<Map<String, dynamic>> unsubscribe(int productVariantId) async {
     try {
+      final deviceToken = await _getDeviceToken();
+      
       final response = await _apiClient.post(
         AppConstants.stockNotificationUnsubscribe,
         data: {
           'product_variant_id': productVariantId,
+          if (deviceToken != null) 'device_token': deviceToken,
         },
       );
 
@@ -68,10 +86,13 @@ class StockNotificationService {
   /// Check if user is subscribed to a product variant
   Future<Map<String, dynamic>> checkSubscription(int productVariantId) async {
     try {
+      final deviceToken = await _getDeviceToken();
+      
       final response = await _apiClient.get(
         AppConstants.stockNotificationCheck,
         query: {
           'product_variant_id': productVariantId,
+          if (deviceToken != null) 'device_token': deviceToken,
         },
       );
 
@@ -119,11 +140,52 @@ class StockNotificationService {
       };
     }
   }
+
+  /// Migrate guest subscriptions to authenticated user account
+  /// Call this after login/registration
+  Future<Map<String, dynamic>> migrateGuestSubscriptions() async {
+    try {
+      final deviceToken = await _getDeviceToken();
+      
+      if (deviceToken == null) {
+        return {
+          'success': false,
+          'message': 'No device token available',
+        };
+      }
+
+      final response = await _apiClient.post(
+        '${AppConstants.baseUrl}/stock-notifications/migrate',
+        data: {
+          'device_token': deviceToken,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': response.data['message'] ?? 'Subscriptions migrated successfully',
+          'migrated_count': response.data['data']?['migrated_count'] ?? 0,
+        };
+      } else {
+        return {
+          'success': false,
+          'message': response.data['message'] ?? 'Failed to migrate subscriptions',
+        };
+      }
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error: ${e.toString()}',
+      };
+    }
+  }
 }
 
 // Provider for the service
 final stockNotificationServiceProvider = Provider<StockNotificationService>((ref) {
   return StockNotificationService(
     ref.read(apiClientProvider),
+    ref.read(hiveServiceProvider),
   );
 });

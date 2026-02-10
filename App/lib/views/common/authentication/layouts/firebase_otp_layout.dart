@@ -7,6 +7,7 @@ import 'package:pinput/pinput.dart';
 import 'package:fishmongers/routes.dart';
 import 'package:fishmongers/config/app_constants.dart';
 import 'package:fishmongers/controllers/eCommerce/authentication/authentication_controller.dart';
+import 'package:fishmongers/controllers/eCommerce/stock_notification/stock_notification_controller.dart';
 import 'package:fishmongers/config/app_color.dart';
 import 'package:fishmongers/config/app_text_style.dart';
 import 'package:fishmongers/config/theme.dart';
@@ -118,11 +119,20 @@ class _FirebaseOtpLayoutState extends ConsumerState<FirebaseOtpLayout> {
     if (!mounted) return;
 
     if (response.isSuccess) {
+      // Migrate guest stock notification subscriptions to the logged-in user
+      try {
+        await ref.read(stockNotificationControllerProvider.notifier).migrateGuestSubscriptions();
+      } catch (e) {
+        debugPrint('Failed to migrate guest subscriptions: $e');
+      }
+
       // Use context navigation with proper route name
-      context.nav.pushNamedAndRemoveUntil(
-        Routes.getCoreRouteName(AppConstants.appServiceName),
-        (route) => false,
-      );
+      if (mounted) {
+        context.nav.pushNamedAndRemoveUntil(
+          Routes.getCoreRouteName(AppConstants.appServiceName),
+          (route) => false,
+        );
+      }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(response.message)),

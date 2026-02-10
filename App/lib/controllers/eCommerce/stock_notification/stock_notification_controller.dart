@@ -39,6 +39,15 @@ class StockNotificationController extends StateNotifier<Map<int, bool>> {
   bool isSubscribed(int variantId) {
     return state[variantId] ?? false;
   }
+
+  /// Migrate guest subscriptions after login/registration
+  Future<void> migrateGuestSubscriptions() async {
+    final result = await _service.migrateGuestSubscriptions();
+    if (result['success']) {
+      // Clear state to force refresh of subscription status
+      state = {};
+    }
+  }
 }
 
 /// Provider for stock notification controller
